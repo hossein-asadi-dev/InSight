@@ -1,6 +1,6 @@
 use crate::{
     client::{Client, ClientError},
-    pathlens,
+    insight,
 };
 use goz_core::{
     index::{FrnMap, NTFS_ROOT_FRN, VolumeIndex},
@@ -125,7 +125,7 @@ impl Engine {
                 SortDir::Asc
             },
         };
-        let query = pathlens::translate(s.query.trim());
+        let query = insight::translate(s.query.trim());
         let mut rows = Vec::new();
         let mut total = 0;
         let mut note = String::new();
@@ -206,7 +206,7 @@ fn reason(e: ClientError) -> String {
     match e {
         ClientError::Protocol(s) | ClientError::Refused(s) => s,
         ClientError::Unreachable => {
-            "Index service disconnected. Restart PathLens to use folder mode.".into()
+            "Index service disconnected. Restart InSight to use folder mode.".into()
         }
         ClientError::Untrusted => "Cannot verify the index service.".into(),
     }
@@ -226,7 +226,7 @@ mod tests {
     #[test]
     fn real_files() {
         let root = std::env::temp_dir().join(format!(
-            "pathlens-{}-{}",
+            "insight-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -246,7 +246,7 @@ mod tests {
         ] {
             let path = root.join(file);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(path, b"PathLens").unwrap();
+            fs::write(path, b"InSight").unwrap();
         }
         let mut e = Engine::new(root.clone(), false);
         for (q, n) in [
@@ -266,7 +266,7 @@ mod tests {
                 .unwrap();
             assert_eq!(result["total"], n, "{q}");
             for r in result["rows"].as_array().unwrap() {
-                assert_eq!(r[2], 8);
+                assert_eq!(r[2], b"InSight".len());
                 assert!(
                     Path::new(r[1].as_str().unwrap())
                         .join(r[0].as_str().unwrap())

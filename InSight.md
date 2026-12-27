@@ -1,28 +1,30 @@
-# PathLens for Windows
+# InSight for Windows
 
-Launch PathLens.exe with WebView2Loader.dll beside it. The desktop window hosts
+**Every File in Sight**
+
+Launch InSight.exe with WebView2Loader.dll beside it. The desktop window hosts
 the local HTML and JavaScript interface in Microsoft Edge WebView2. Search runs
 in Rust using goz-core. No web server or separate browser tab is required.
 
-With the trusted goz Windows service running, PathLens starts in **All locations**.
+With the trusted InSight File Index service (goz) running, InSight starts in **All locations**.
 It searches indexed NTFS volumes together. Choose a drive or folder in the sidebar
 to narrow the scope. WebView2 receives live query updates from the Rust client,
 which subscribes to gozd volume changes. Results load in pages of 256 as you
 scroll. The page size does not limit the number of matches.
 
 The service runs automatically after Windows starts. To set it up on another PC,
-run `.\gozd.exe install` once from an elevated terminal, then launch PathLens as
+run `.\gozd.exe install` once from an elevated terminal, then launch InSight as
 your regular account. To remove the service, run `.\gozd.exe uninstall` elevated.
 Local users can search volume-wide names, sizes and dates. File contents are
 not indexed.
 
-Without gozd, PathLens starts in Documents. Locations outside the service index
+Without gozd, InSight starts in Documents. Locations outside the service index
 and explicit `--root` launches use an in-memory folder scan that skips reparse
 points and unreadable entries. Use **Refresh** or **F5** for changes in this mode.
 Neither mode has a 250,000-entry cap.
 
 ```powershell
-.\PathLens.exe --root "C:\Projects" --query "src\**\*.rs"
+.\InSight.exe --root "C:\Projects" --query "src\**\*.rs"
 ```
 
 ## Search
@@ -42,11 +44,11 @@ inspect it or reveal it in Explorer. Ctrl+K focuses the search field.
 
 The filter editor supports simple relative patterns. Use the text box for
 advanced goz syntax. The three color buttons switch between Carbon, Paper and
-Arctic. Saved searches and the theme are stored in %LOCALAPPDATA%\PathLens.
+Arctic. Saved searches and the theme are stored in %LOCALAPPDATA%\InSight.
 
 ## Building
 
-Use `cargo build --locked -p goz-gui --bin PathLens --profile fast-gui` on Windows.
+Use `cargo build --locked -p goz-gui --bin InSight --profile fast-gui` on Windows.
 GNU builds require a matching WebView2Loader.dll beside the executable and a
 MinGW windres tool. The original Win32 interface remains available as the
-goz-gui target (PathLens-Classic.exe). The portable builds are unsigned.
+goz-gui target (InSight-Classic.exe). The portable builds are unsigned.

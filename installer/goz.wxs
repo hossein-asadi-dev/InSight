@@ -50,7 +50,7 @@
   <!-- Fixed for good: every goz package upgrades every older one. -->
   <?define UpgradeCode = "730C4D86-B70E-4F38-938D-A9BBEE630094" ?>
 
-  <Package Name="goz"
+  <Package Name="InSight"
            Manufacturer="Mustafa Ahci"
            Version="$(Version)"
            UpgradeCode="$(UpgradeCode)"
@@ -58,7 +58,7 @@
            Language="1033"
            Compressed="yes">
 
-    <SummaryInformation Description="goz $(Version): instant file search for NTFS" />
+    <SummaryInformation Description="InSight $(Version) — Every File in Sight" />
 
     <!-- In the same transaction as the install, so one that fails leaves the
          older version and its service as they were. -->
@@ -87,9 +87,9 @@
     <!-- The last page offers to start goz-gui. That page is shown by the
          user's own msiexec, not the elevated one, so goz-gui is not elevated
          either. -->
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Start goz-gui" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Start InSight" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
-    <CustomAction Id="StartGui" FileRef="GozGuiExe" ExeCommand="" Impersonate="yes"
+    <CustomAction Id="StartGui" FileRef="InSightExe" ExeCommand="" Impersonate="yes"
                   Return="asyncNoWait" />
     <UI>
       <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="StartGui"
@@ -108,6 +108,7 @@
       <ComponentRef Id="Service" />
       <ComponentRef Id="Cli" />
       <ComponentRef Id="Gui" />
+      <ComponentRef Id="InSightDesktop" />
       <ComponentRef Id="License" />
     </Feature>
 
@@ -116,7 +117,7 @@
       <!-- As `gozd.exe install` registers it (crates/goz-daemon/src/service.rs).
            The restart after a crash, which Windows Installer cannot set up,
            gozd sets itself as it starts. -->
-      <ServiceInstall Id="GozService" Name="goz" DisplayName="goz file index"
+      <ServiceInstall Id="GozService" Name="goz" DisplayName="InSight File Index"
                       Description="Indexes NTFS volumes (MFT + USN journal) for instant file search."
                       Type="ownProcess" Start="auto" ErrorControl="normal"
                       Arguments="run --service" Vital="yes" />
@@ -135,11 +136,15 @@
 
     <Component Id="Gui" Directory="GozFolder">
       <File Id="GozGuiExe" Name="goz-gui.exe" Source="$(GozGuiExe)" KeyPath="yes" />
+    </Component>
+
+    <Component Id="InSightDesktop" Directory="GozFolder">
+      <File Id="InSightExe" Name="InSight.exe" Source="$(InSightExe)" KeyPath="yes" />
       <Shortcut Id="StartMenuShortcut"
                 Directory="ProgramMenuFolder"
-                Name="goz-gui"
-                Description="Search files and folders by name with goz"
-                Target="[#GozGuiExe]"
+                Name="InSight"
+                Description="InSight — Every File in Sight"
+                Target="[#InSightExe]"
                 WorkingDirectory="GozFolder" />
     </Component>
 

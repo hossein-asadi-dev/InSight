@@ -4,7 +4,7 @@ Builds goz's MSI from a release build.
 
 .DESCRIPTION
 Makes License.rtf from LICENSE for the installer's license page, then runs
-`wix build` on installer/goz.wxs and writes goz-v<version>-x64.msi.
+`wix build` on installer/goz.wxs and writes InSight-v<version>-x64.msi.
 Prints the .msi's path.
 
 Needs WiX v5 and its UI extension, for example:
@@ -16,7 +16,7 @@ Needs WiX v5 and its UI extension, for example:
 cargo build --release --locked
 cargo build --profile release-gui --locked -p goz-gui
 ./installer/build-msi.ps1 -Validate
-# target\installer\goz-v0.9.0-x64.msi
+# target\installer\InSight-v0.9.0-x64.msi
 #>
 [CmdletBinding()]
 param(
@@ -43,6 +43,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $goz = (Resolve-Path (Join-Path $BinDir 'goz.exe')).Path
 $gozd = (Resolve-Path (Join-Path $BinDir 'gozd.exe')).Path
 $gui = (Resolve-Path $GuiExe).Path
+$desktop = (Resolve-Path (Join-Path (Split-Path $gui) 'InSight.exe')).Path
 $license = Join-Path $root 'LICENSE'
 $icon = Join-Path $root 'crates\goz-gui\assets\goz.ico'
 
@@ -97,7 +98,7 @@ function ConvertTo-Rtf([string] $Source) {
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path
-$msi = Join-Path $OutDir "goz-v$Version-x64.msi"
+$msi = Join-Path $OutDir "InSight-v$Version-x64.msi"
 $work = Join-Path ([IO.Path]::GetTempPath()) "goz-msi-$PID"
 New-Item -ItemType Directory -Force -Path $work | Out-Null
 
@@ -114,6 +115,7 @@ try {
         '-d', "GozdExe=$gozd",
         '-d', "GozExe=$goz",
         '-d', "GozGuiExe=$gui",
+        '-d', "InSightExe=$desktop",
         '-d', "LicenseFile=$license",
         '-d', "LicenseRtf=$rtfFile",
         '-d', "IconFile=$icon",

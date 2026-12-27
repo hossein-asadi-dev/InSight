@@ -737,7 +737,7 @@ pub fn run() -> i32 {
         &Create {
             ex_style: 0,
             class: "goz-gui",
-            title: "PathLens",
+            title: "InSight",
             style: WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
             rect,
             parent: core::ptr::null_mut(),
@@ -2441,7 +2441,7 @@ impl App {
                 filter::query(
                     o.filter,
                     o.match_path,
-                    &self.scoped_search(&crate::pathlens::translate(part)),
+                    &self.scoped_search(&crate::insight::translate(part)),
                 )
             })
         };
@@ -2558,10 +2558,10 @@ impl App {
         // search runs over).
         let list = self.searched_list_name();
         let title = match (text.is_empty(), list) {
-            (true, None) => "PathLens".to_owned(),
-            (false, None) => format!("{text} - PathLens"),
-            (true, Some(list)) => format!("{list} - PathLens"),
-            (false, Some(list)) => format!("{text} - {list} - PathLens"),
+            (true, None) => "InSight".to_owned(),
+            (false, None) => format!("{text} - InSight"),
+            (true, Some(list)) => format!("{list} - InSight"),
+            (false, Some(list)) => format!("{text} - {list} - InSight"),
         };
         // Set only when it changed: a refresh (every live update) would
         // repaint the title bar for nothing.

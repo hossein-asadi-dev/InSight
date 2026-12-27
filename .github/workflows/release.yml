@@ -73,9 +73,9 @@ jobs:
 
       # goz-vX.Y.Z-windows-x86_64.zip: both binaries with the license, readme
       # and usage guide, so the download is self-contained.
-      # goz-gui-vX.Y.Z-windows-x86_64.zip: the exe with its license, readme and
+      # InSight-vX.Y.Z-windows-x86_64.zip: the exe with its license, readme and
       # docs/, so the readme's links work offline.
-      # goz-vX.Y.Z-x64.msi: all three, validated with the ICE suite.
+      # InSight-vX.Y.Z-x64.msi: all four, validated with the ICE suite.
       # Then SHA256SUMS.txt over the three, in `sha256sum -c` format.
       - name: Package
         shell: pwsh
@@ -88,8 +88,8 @@ jobs:
             LICENSE, `
             README.md, `
             docs/USAGE.md
-          Compress-Archive -Force -DestinationPath "dist/goz-gui-$env:TAG-windows-x86_64.zip" -Path `
-            target/release-gui/goz-gui.exe, `
+          Compress-Archive -Force -DestinationPath "dist/InSight-$env:TAG-windows-x86_64.zip" -Path `
+            target/release-gui/InSight.exe, InSight.md, `
             crates/goz-gui/LICENSE, `
             crates/goz-gui/README.md, `
             crates/goz-gui/docs
@@ -124,5 +124,6 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             dist/goz-*-windows-x86_64.zip
-            dist/goz-v*-x64.msi
+            dist/InSight-*-windows-x86_64.zip
+            dist/InSight-v*-x64.msi
             dist/SHA256SUMS.txt

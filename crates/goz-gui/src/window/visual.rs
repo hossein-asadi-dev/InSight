@@ -1,7 +1,7 @@
 //! Native controls for the simple path search. Advanced expressions stay editable as text.
 use super::App;
 use crate::dialog::{Class, Template, apply_theme, center_on_owner, common};
-use crate::pathlens::Pattern;
+use crate::insight::Pattern;
 use crate::win::{self, combo, dlg};
 use std::cell::{Cell, RefCell};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -79,7 +79,7 @@ impl App {
         };
         let look = Cell::new(self.dialog_look());
         let result = RefCell::new(None);
-        let mut t = Template::new("PathLens · Search filters", 0, 301, 145);
+        let mut t = Template::new("InSight · Search filters", 0, 301, 145);
         for (i, name) in FIELDS.iter().enumerate() {
             let y = 10 + i as i16 * 23;
             t.control(Class::Static, name, 0xffff, 0, 0, (10, y + 2, 46, 12))

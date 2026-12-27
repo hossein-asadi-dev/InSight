@@ -13,7 +13,7 @@ name = "goz-gui"
 path = "src/main.rs"
 
 [[bin]]
-name = "PathLens"
+name = "InSight"
 path = "src/desktop/main.rs"
 
 [dependencies]

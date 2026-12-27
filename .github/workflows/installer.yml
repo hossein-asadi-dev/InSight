@@ -70,8 +70,8 @@ jobs:
       - name: Install, upgrade and uninstall
         shell: pwsh
         run: |
-          $msi = Get-ChildItem dist -Filter 'goz-v*-x64.msi' | Where-Object Name -NotLike '*99.0.0*'
-          ./installer/test-msi.ps1 -Msi $msi.FullName -NextMsi dist/goz-v99.0.0-x64.msi `
+          $msi = Get-ChildItem dist -Filter 'InSight-v*-x64.msi' | Where-Object Name -NotLike '*99.0.0*'
+          ./installer/test-msi.ps1 -Msi $msi.FullName -NextMsi dist/InSight-v99.0.0-x64.msi `
             -OldGuiMsi "old/goz-gui-$env:OLD_TAG-x64.msi" -OldGozd old/goz/gozd.exe `
             -LogDir msi-logs -ThisMachineIsDisposable
 

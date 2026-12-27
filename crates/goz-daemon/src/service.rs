@@ -37,7 +37,7 @@ use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
 use crate::{run, server};
 use goz_core::proto::SERVICE_NAME;
 
-const DISPLAY_NAME: &str = "goz file index";
+const DISPLAY_NAME: &str = "InSight File Index";
 const DESCRIPTION: &str = "Indexes NTFS volumes (MFT + USN journal) for instant file search.";
 const SERVICE_TYPE: ServiceType = ServiceType::OWN_PROCESS;
 

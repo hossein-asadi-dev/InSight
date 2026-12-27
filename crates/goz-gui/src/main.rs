@@ -54,7 +54,7 @@ mod model;
 mod msgbox;
 mod old_install;
 mod options;
-mod pathlens;
+mod insight;
 mod paint;
 mod pane;
 mod placement;

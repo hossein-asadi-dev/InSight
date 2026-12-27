@@ -853,7 +853,7 @@ mod tests {
     use crate::columns::{COL_DATE, COL_NAME, COL_PATH};
 
     #[test]
-    fn pathlens_themes_round_trip() {
+    fn insight_themes_round_trip() {
         for mode in [ThemeMode::Standard, ThemeMode::Dark, ThemeMode::Arctic] {
             assert_eq!(theme_from(theme_number(mode).into()), Some(mode));
         }

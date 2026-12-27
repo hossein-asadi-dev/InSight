@@ -1,10 +1,10 @@
-//! PathLens desktop. The embedded page has no external content or file API.
+//! InSight desktop. The embedded page has no external content or file API.
 //! Folder reads and queries run on a worker; COM objects stay on the STA thread.
 #![windows_subsystem = "windows"]
 #[path = "../../../goz-cli/src/client.rs"]
 mod client;
-#[path = "../pathlens.rs"]
-mod pathlens;
+#[path = "../insight.rs"]
+mod insight;
 #[path = "../../../goz-cli/src/reply.rs"]
 mod reply;
 mod search;
@@ -30,7 +30,7 @@ const INDEX_CHANGED: u32 = WM_APP + 3;
 const WATCH_LOST: u32 = WM_APP + 4;
 
 fn watch_index(handle: usize) {
-    // A disconnected service can be restarted without restarting PathLens.
+    // A disconnected service can be restarted without restarting InSight.
     loop {
         let _ = client::Client::watch(|| unsafe {
             PostMessageW(handle as Raw, INDEX_CHANGED, 0, 0);
@@ -205,7 +205,7 @@ fn main() {
             MessageBoxW(
                 null_mut(),
                 msg.as_ptr(),
-                windows_sys::w!("PathLens"),
+                windows_sys::w!("InSight"),
                 MB_ICONERROR,
             );
         }
@@ -227,9 +227,20 @@ fn run() -> Result<()> {
         }
     }
     let base = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Missing LOCALAPPDATA")?)
-        .join("PathLens");
+        .join("InSight");
     std::fs::create_dir_all(&base)?;
     let prefs = base.join("preferences.json");
+    // Only migrate preferences. Do not copy the WebView cache or overwrite an existing profile.
+    if !prefs.exists() {
+        let old = base.with_file_name("PathLens").join("preferences.json");
+        if let Ok(bytes) = std::fs::read(old)
+            && serde_json::from_slice::<Value>(&bytes).is_ok_and(|v| v.is_object())
+            && let Ok(mut file) = std::fs::File::create_new(&prefs)
+        {
+            use std::io::Write;
+            file.write_all(&bytes)?;
+        }
+    }
     let settings: Value = std::fs::read(&prefs)
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok())
@@ -249,7 +260,7 @@ fn run() -> Result<()> {
     // SAFETY: single-threaded Win32 message loop. Controller closes before COM shutdown.
     unsafe {
         CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
-        let class = windows_sys::w!("PathLens.Desktop");
+        let class = windows_sys::w!("InSight.Desktop");
         let wc = WNDCLASSW {
             lpfnWndProc: Some(proc),
             hInstance: GetModuleHandleW(std::ptr::null()),
@@ -263,7 +274,7 @@ fn run() -> Result<()> {
         let hwnd = CreateWindowExW(
             0,
             class,
-            windows_sys::w!("PathLens"),
+            windows_sys::w!("InSight — Every File in Sight"),
             WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
@@ -326,7 +337,7 @@ fn run() -> Result<()> {
             std::thread::spawn(move || watch_index(handle));
         }
         web.NavigateToString(&HSTRING::from(
-            include_str!("index.html").replace("/* PATHLENS_UI */", include_str!("ui.js")),
+            include_str!("index.html").replace("/* INSIGHT_UI */", include_str!("ui.js")),
         ))?;
         title_theme(hwnd, settings["theme"].as_str());
         ShowWindow(hwnd, SW_SHOW);

@@ -385,7 +385,7 @@ pub fn menu_bar(run_history: bool) -> Bar {
         Sep,
         Cmd(WEBSITE, "goz &Website"),
         Sep,
-        Cmd(ABOUT, "&About PathLens\tCtrl+F1"),
+        Cmd(ABOUT, "&About InSight\tCtrl+F1"),
     ]);
     let bar = wmenu::create_bar();
     let menus = [

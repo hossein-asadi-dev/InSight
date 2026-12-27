@@ -347,7 +347,7 @@ pub const COMMANDS: &[Command] = &[
     ),
     c(
         "help_about_everything_keys",
-        "Help | About goz-gui",
+        "Help | About InSight",
         menu::ABOUT,
     ),
     c("help_everything_help_keys", "Help | goz Help", menu::HELP),

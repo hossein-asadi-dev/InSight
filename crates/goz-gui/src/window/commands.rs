@@ -289,10 +289,10 @@ impl App {
             menu::WEBSITE => actions::open_url(self.hwnd, actions::WEBSITE_URL),
             menu::ABOUT => self.message_box(
                 &crate::text::fmt(
-                    "PathLens {}\n\nWindows file search based on goz.\n{}",
+                    "InSight {}\nEvery File in Sight\n\nWindows file search based on goz.\n{}",
                     &[&env!("CARGO_PKG_VERSION"), &"https://github.com/mustafaahci/goz"],
                 ),
-                "About PathLens",
+                "About InSight",
             ),
             _ => {
                 if let Some(filter) = Filter::from_menu_id(id) {

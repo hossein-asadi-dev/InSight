@@ -104,7 +104,7 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("File | Set File List Slot 8", "文件 | 设置文件列表槽 8"),
     ("File | Set File List Slot 9", "文件 | 设置文件列表槽 9"),
     ("File | Set Run Count...", "文件 | 设置运行次数..."),
-    ("Help | About goz-gui", "帮助 | 关于 goz-gui"),
+    ("Help | About InSight", "帮助 | 关于 InSight"),
     ("Help | goz Help", "帮助 | goz 帮助"),
     ("Help | goz Website", "帮助 | goz 网站"),
     ("Help | Search Syntax", "帮助 | 搜索语法"),
@@ -354,9 +354,9 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Paper", "纸白"),
     ("Carbon", "炭黑"),
     ("Arctic", "极地"),
-    ("PathLens", "PathLens"),
+    ("InSight", "InSight"),
     ("+  Add filters", "+  添加筛选条件"),
-    ("PathLens · Search filters", "PathLens · 搜索筛选条件"),
+    ("InSight · Search filters", "InSight · 搜索筛选条件"),
     ("Include subfolders", "包括子文件夹"),
     ("Leave a field blank to remove its filter.", "将字段留空即可删除该筛选条件。"),
     ("Apply", "应用"),
@@ -406,7 +406,7 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("goz &Help", "goz 帮助(&H)"),
     ("&Search Syntax", "搜索语法(&S)"),
     ("goz &Website", "goz 网站(&W)"),
-    ("&About PathLens", "关于 PathLens(&A)"),
+    ("&About InSight", "关于 InSight(&A)"),
     ("&Troubleshooting Information", "疑难解答信息(&T)"),
     // The tray.
     ("&Show Window", "显示窗口(&S)"),
@@ -557,7 +557,7 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("The preview could not be started.", "无法启动预览。"),
     ("Date modified: ", "修改日期："),
     // About.
-    ("About PathLens", "关于 PathLens"),
+    ("About InSight", "关于 InSight"),
     // Advanced Search.
     ("Advanced Search", "高级搜索"),
     ("Filenames containing...", "文件名包含..."),
@@ -1786,8 +1786,8 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("failed ({})", "失败（{}）"),
     // About.
     (
-        "PathLens {}\n\nWindows file search based on goz.\n{}",
-        "PathLens {}\n\n基于 goz 的 Windows 文件搜索工具。\n{}",
+        "InSight {}\nEvery File in Sight\n\nWindows file search based on goz.\n{}",
+        "InSight {}\nEvery File in Sight\n\n基于 goz 的 Windows 文件搜索工具。\n{}",
     ),
     // What Windows refuses as a name, in Chinese Explorer's words, and
     // why a step of a file operation was not done.

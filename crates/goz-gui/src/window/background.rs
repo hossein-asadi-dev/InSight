@@ -66,7 +66,7 @@ impl App {
                 let icon = self.window_icons.borrow()[0]
                     .as_ref()
                     .map_or(core::ptr::null_mut(), win::icon::Icon::handle);
-                self.tray_on.set(tray::add(self.hwnd, WM_TRAY, icon, "PathLens"));
+                self.tray_on.set(tray::add(self.hwnd, WM_TRAY, icon, "InSight"));
             }
         } else if self.tray_on.replace(false) {
             tray::remove(self.hwnd);

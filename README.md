@@ -1,4 +1,10 @@
-# goz
+# InSight
+
+**Every File in Sight**
+
+[Windows desktop app and setup guide](InSight.md)
+
+## Upstream goz search engine
 
 [![CI](https://github.com/mustafaahci/goz/actions/workflows/ci.yml/badge.svg)](https://github.com/mustafaahci/goz/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)

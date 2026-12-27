@@ -150,7 +150,7 @@ impl Client {
         let hello = client.request(&Request::Hello {
             proto_min: PROTO_VERSION,
             proto_max: PROTO_VERSION,
-            client: "PathLens".into(),
+            client: "InSight".into(),
         })?;
         if !matches!(hello, Response::Hello {features,..} if features.iter().any(|f| f==feature::WATCH))
         {

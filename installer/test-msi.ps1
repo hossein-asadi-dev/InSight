@@ -54,7 +54,7 @@ $gui = Join-Path $folder 'goz-gui.exe'
 $oldFolder = Join-Path $env:LOCALAPPDATA 'Programs\goz-gui'
 $oldGui = Join-Path $oldFolder 'goz-gui.exe'
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-$menuLink = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'goz-gui.lnk'
+$menuLink = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'InSight.lnk'
 $oldMenuLink = Join-Path ([Environment]::GetFolderPath('Programs')) 'goz-gui.lnk'
 $script:failed = 0
 
@@ -103,7 +103,7 @@ function Get-MachinePath {
 }
 
 function Test-Installed([string] $Version) {
-    foreach ($name in 'gozd.exe', 'goz.exe', 'goz-gui.exe', 'LICENSE.txt') {
+    foreach ($name in 'gozd.exe', 'goz.exe', 'goz-gui.exe', 'InSight.exe', 'LICENSE.txt') {
         Test-That "$name is there" (Test-Path (Join-Path $folder $name))
     }
     $service = Get-CimInstance Win32_Service -Filter "Name='goz'"
@@ -120,8 +120,8 @@ function Test-Installed([string] $Version) {
                 ((sc.exe qfailure goz) -join "`n") -match 'RESTART' })
     }
     Test-That 'the folder is on the PATH once' (@(Get-MachinePath).Count -eq 1)
-    Test-That "goz-gui is in every user's Start menu" (Test-Path $menuLink)
-    $apps = @(Get-Installed 'goz')
+    Test-That "InSight is in every user's Start menu" (Test-Path $menuLink)
+    $apps = @(Get-Installed 'InSight')
     Test-That "Settings lists goz $Version alone" (
         $apps.Count -eq 1 -and $apps[0].DisplayVersion -eq $Version) (($apps | ForEach-Object { $_.DisplayVersion }) -join ', ')
     $answer = Wait-Until {
@@ -137,7 +137,7 @@ function Test-Uninstalled {
     Test-That 'the folder is gone' (-not (Test-Path $folder)) "(in it: $($left -join ', '))"
     Test-That 'the PATH entry is gone' (@(Get-MachinePath).Count -eq 0)
     Test-That 'the Start menu shortcut is gone' (-not (Test-Path $menuLink))
-    Test-That 'Settings no longer lists goz' (@(Get-Installed 'goz').Count -eq 0)
+    Test-That 'Settings no longer lists goz' (@(Get-Installed 'InSight').Count -eq 0)
 }
 
 function Get-MsiVersion([string] $Path) {

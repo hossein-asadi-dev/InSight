@@ -206,15 +206,15 @@ fn version_info() -> Vec<u8> {
         true,
         &[
             string("CompanyName", &authors),
-            string("FileDescription", "PathLens"),
+            string("FileDescription", "InSight — Every File in Sight"),
             string("FileVersion", &version),
-            string("InternalName", "PathLens"),
+            string("InternalName", "InSight"),
             string(
                 "LegalCopyright",
                 &format!("Copyright (c) {authors}. MIT License."),
             ),
-            string("OriginalFilename", "PathLens.exe"),
-            string("ProductName", "PathLens"),
+            string("OriginalFilename", "InSight.exe"),
+            string("ProductName", "InSight"),
             string("ProductVersion", &version),
         ],
     );
