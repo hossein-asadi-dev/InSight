@@ -190,11 +190,12 @@ $("edit").oncancel = () => {
   $("edit").returnValue = "cancel";
 };
 
-let dirty = false,
+let menuOpen = false,
+  dirty = false,
   live = false,
   syncing = false;
 function refreshResults() {
-  if (!daemon || !dirty || busy || document.querySelector("dialog[open]")) return;
+  if (menuOpen || !daemon || !dirty || busy || document.querySelector("dialog[open]")) return;
   dirty = false;
   syncing = true;
   seq++;
@@ -298,6 +299,10 @@ function paintRow(record, i) {
   r.className = "row";
   r.onclick = () => choose(i);
   r.ondblclick = () => detail(i);
+  r.oncontextmenu = (e) => {
+    e.preventDefault();
+    contextMenu(i, e.shiftKey, false);
+  };
   let n = add(r, "span"),
     doc = add(n, "em");
   doc.className = "doc";
@@ -328,6 +333,27 @@ function choose(i) {
   if (results.length) list.children[selected]?.classList.add("selected");
   $("status").textContent = results.length ? "1 selected  ·  " + results[selected][0] : "No files selected";
 }
+function contextMenu(i, extended, keyboard) {
+  if (menuOpen || !results[i]) return;
+  choose(i);
+  const [name, parent] = results[i];
+  let point;
+  if (keyboard) {
+    const row = $("rows").children[i];
+    row.scrollIntoView({ block: "nearest", behavior: "instant" });
+    const rect = row.getBoundingClientRect();
+    point = [rect.left + 32, rect.bottom - 4].map((n) => Math.round(n * devicePixelRatio));
+  }
+  menuOpen = true;
+  send({ action: "context", id: seq, index: i, name, parent, point, extended });
+}
+$("cancelRename").onclick = () => $("rename").close("cancel");
+$("rename").onclose = () => {
+  const name = $("rename").returnValue === "ok" ? $("newName").value : null;
+  menuOpen = name !== null;
+  send({ action: "rename", name });
+  refreshResults();
+};
 function detail(i) {
   if (!results[i]) return;
   choose(i);
@@ -351,6 +377,11 @@ $("rows").onscroll = more;
 q.oninput = () => render();
 document.onkeydown = (e) => {
   if (document.querySelector("dialog[open]")) return;
+  if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+    e.preventDefault();
+    contextMenu(selected, false, true);
+    return;
+  }
   if (e.key === "F5") {
     e.preventDefault();
     render(true);
@@ -394,6 +425,29 @@ narrow.onchange = placePalette;
 placePalette();
 
 window.chrome.webview.addEventListener("message", ({ data: m }) => {
+  if (m.menu) {
+    menuOpen = false;
+    if (m.menu === "rename") {
+      const field = $("newName");
+      $("rename").returnValue = "cancel";
+      field.value = m.name;
+      $("rename").showModal();
+      field.focus();
+      const dot = m.name.lastIndexOf(".");
+      field.setSelectionRange(0, !results[m.index]?.[4] && dot > 0 ? dot : m.name.length);
+      return;
+    }
+    if (m.menu === "error") $("status").textContent = m.message;
+    if (m.menu === "changed" || m.menu === "done") {
+      if (!daemon) {
+        if (m.menu === "changed") render(true);
+        return;
+      }
+      dirty = true;
+    }
+    refreshResults();
+    return;
+  }
   if (typeof m.live === "boolean") {
     live = m.live;
     if (daemon) {

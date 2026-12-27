@@ -33,6 +33,12 @@ Enter a pattern or click **+ Filter**. Click a filter to change or remove it.
 Click **Direct only** to include subfolders. Select a row and press Enter to
 inspect it or reveal it in Explorer. Ctrl+K focuses the search field.
 
+Right-click a file or folder in the results, or press Shift+F10 on the selected
+result, to open the Windows Shell menu. Hold Shift while right-clicking for
+extended commands. Available actions depend on the item and installed Shell
+extensions. Choose Rename to edit the name, then press Enter to confirm or
+Escape to cancel.
+
 | Search | Matches |
 | --- | --- |
 | `abc*.pdf` | PDF names starting with abc |

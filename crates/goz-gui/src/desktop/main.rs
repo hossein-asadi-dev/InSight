@@ -3,6 +3,7 @@
 #![windows_subsystem = "windows"]
 #[path = "../../../goz-cli/src/client.rs"]
 mod client;
+mod context;
 #[path = "../insight.rs"]
 mod insight;
 #[path = "../../../goz-cli/src/reply.rs"]
@@ -96,6 +97,9 @@ fn resize(hwnd: Raw, c: &ICoreWebView2Controller) {
 unsafe extern "system" fn proc(hwnd: Raw, msg: u32, w: usize, l: isize) -> isize {
     // SAFETY: called by the window manager with a live HWND.
     unsafe {
+        if let Some(result) = context::forward(msg, w, l) {
+            return result;
+        }
         match msg {
             // Supply a large shell icon without adding a small caption icon.
             WM_GETICON if w == ICON_BIG as usize => {
@@ -348,6 +352,7 @@ fn run() -> Result<()> {
         let mut msg = MSG::default();
         let mut displayed = Vec::<PathBuf>::new();
         let mut current_id = None;
+        let mut rename_target = None;
         let mut disks = drives(&indexed);
         let mut scan = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let mut watching = false;
@@ -377,6 +382,47 @@ fn run() -> Result<()> {
                             folder = dir;
                             daemon = false;
                             post(&web, json!({"folder":folder}));
+                        }
+                    }
+                    Some("context") => {
+                        rename_target = None;
+                        let path = v["index"]
+                            .as_u64()
+                            .and_then(|n| displayed.get(n as usize))
+                            .filter(|p| {
+                                current_id.is_some()
+                                    && current_id == v["id"].as_u64()
+                                    && p.file_name().and_then(|s| s.to_str()) == v["name"].as_str()
+                                    && p.parent() == v["parent"].as_str().map(std::path::Path::new)
+                            });
+                        let point = serde_json::from_value(v["point"].clone()).ok();
+                        let result = path
+                            .ok_or_else(|| -> Box<dyn std::error::Error> {
+                                "The results changed. Try again.".into()
+                            })
+                            .and_then(|p| context::show(hwnd, p, point, v["extended"] == true));
+                        let reply = match result {
+                            Ok(context::Outcome::Cancel) => json!({"menu":"cancel"}),
+                            Ok(context::Outcome::Rename) => {
+                                rename_target = path.cloned();
+                                json!({"menu":"rename","name":v["name"],"index":v["index"]})
+                            }
+                            Ok(context::Outcome::Invoked) => json!({"menu":"done"}),
+                            Ok(context::Outcome::Changed) => json!({"menu":"changed"}),
+                            Err(e) => json!({"menu":"error","message":e.to_string()}),
+                        };
+                        post(&web, reply);
+                    }
+                    Some("rename") => {
+                        if let Some(path) = rename_target.take() {
+                            if let Some(name) = v["name"].as_str() {
+                                match context::rename(hwnd, &path, name) {
+                                    Ok(()) => post(&web, json!({"menu":"changed"})),
+                                    Err(e) => {
+                                        post(&web, json!({"menu":"error","message":e.to_string()}))
+                                    }
+                                }
+                            }
                         }
                     }
                     Some("reveal") if current_id.is_some() && current_id == v["id"].as_u64() => {
