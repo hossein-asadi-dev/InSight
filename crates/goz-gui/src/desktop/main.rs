@@ -26,6 +26,21 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 thread_local! {static CONTROLLER:RefCell<Option<ICoreWebView2Controller>>=const{RefCell::new(None)};}
 type Raw = windows_sys::Win32::Foundation::HWND;
 const DRIVES_CHANGED: u32 = WM_APP + 2;
+const INDEX_CHANGED: u32 = WM_APP + 3;
+const WATCH_LOST: u32 = WM_APP + 4;
+
+fn watch_index(handle: usize) {
+    // A disconnected service can be restarted without restarting PathLens.
+    loop {
+        let _ = client::Client::watch(|| unsafe {
+            PostMessageW(handle as Raw, INDEX_CHANGED, 0, 0);
+        });
+        unsafe {
+            PostMessageW(handle as Raw, WATCH_LOST, 0, 0);
+        }
+        std::thread::sleep(std::time::Duration::from_secs(2));
+    }
+}
 
 fn title_theme(hwnd: Raw, theme: Option<&str>) {
     use windows_sys::Win32::Graphics::Dwm::*;
@@ -307,6 +322,9 @@ fn run() -> Result<()> {
             &mut token,
         )?;
         std::thread::spawn(move || worker(rx, tx, handle));
+        if service {
+            std::thread::spawn(move || watch_index(handle));
+        }
         web.NavigateToString(&HSTRING::from(
             include_str!("index.html").replace("/* PATHLENS_UI */", include_str!("ui.js")),
         ))?;
@@ -317,10 +335,15 @@ fn run() -> Result<()> {
         let mut current_id = None;
         let mut disks = drives(&indexed);
         let mut scan = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let mut watching = false;
         let mut last_root = None;
         while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
+            if msg.message == INDEX_CHANGED || msg.message == WATCH_LOST {
+                watching = msg.message == INDEX_CHANGED;
+                post(&web, json!({"live":watching}));
+            }
             if msg.message == DRIVES_CHANGED || msg.message == WM_SETFOCUS {
                 let fresh = drives(&indexed);
                 if fresh != disks {
@@ -332,7 +355,7 @@ fn run() -> Result<()> {
                 match v["action"].as_str() {
                     Some("start") => post(
                         &web,
-                        json!({"start":true,"settings":settings,"query":initial,"daemon":daemon,"service":service,"folder":folder,"drives":disks}),
+                        json!({"start":true,"watching":watching,"settings":settings,"query":initial,"daemon":daemon,"service":service,"folder":folder,"drives":disks}),
                     ),
                     Some("browse") => {
                         if let Ok(dir) = pick_folder(HWND(hwnd)) {
@@ -366,14 +389,15 @@ fn run() -> Result<()> {
                                 current_id = Some(s.id);
                                 displayed.clear();
                             }
-                            let target = if s.scope.is_empty() {
-                                folder.clone()
-                            } else if disks.iter().any(|d| d["root"] == s.scope) {
-                                PathBuf::from(&s.scope)
-                            } else {
-                                post(&web, json!({"id":s.id,"error":"Drive disconnected"}));
-                                continue;
-                            };
+                            let target =
+                                if s.scope.is_empty() || folder == std::path::Path::new(&s.scope) {
+                                    folder.clone()
+                                } else if disks.iter().any(|d| d["root"] == s.scope) {
+                                    PathBuf::from(&s.scope)
+                                } else {
+                                    post(&web, json!({"id":s.id,"error":"Drive disconnected"}));
+                                    continue;
+                                };
                             let key = (target.clone(), daemon);
                             if last_root.as_ref() != Some(&key) {
                                 scan.store(true, std::sync::atomic::Ordering::Relaxed);

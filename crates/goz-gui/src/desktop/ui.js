@@ -90,6 +90,9 @@ function hideNav() {
 document.addEventListener("pointerdown", (e) => {
   if (!aside.contains(e.target) && !e.target.closest("#compact")) hideNav();
 });
+function indexedFolder() {
+  return drives.some((d) => d.indexed && folder.toLowerCase().startsWith(d.root.toLowerCase()));
+}
 function locations() {
   let nav = $("nav");
   nav.replaceChildren();
@@ -108,7 +111,12 @@ function locations() {
   }
   for (const d of drives) location("drive", d.kind + " (" + d.root.slice(0, 2) + ")", d.root, d.indexed);
   if (!drives.some((d) => d.root.toLowerCase() === folder.toLowerCase()))
-    location("Folder", folder.split(slash).filter(Boolean).pop() || folder, "", false);
+    location(
+      "Folder",
+      folder.split(slash).filter(Boolean).pop() || folder,
+      indexedFolder() ? folder : "",
+      indexedFolder(),
+    );
   btn(nav, "Folder", "Choose folder…", () => {
     hideNav();
     send({ action: "browse" });
@@ -182,7 +190,21 @@ $("edit").oncancel = () => {
   $("edit").returnValue = "cancel";
 };
 
+let dirty = false,
+  live = false,
+  syncing = false;
+function refreshResults() {
+  if (!daemon || !dirty || busy || document.querySelector("dialog[open]")) return;
+  dirty = false;
+  syncing = true;
+  seq++;
+  request(0);
+}
+$("details").addEventListener("close", refreshResults);
+$("edit").addEventListener("close", refreshResults);
 function render(refresh = false) {
+  syncing = false;
+  dirty = false;
   if (refresh) pendingRefresh = true;
   state = parse(q.value);
   const { Folder, Name, Extension, deep } = state;
@@ -246,6 +268,7 @@ function request(offset, refresh = false) {
     refresh,
     query: q.value.trim().replaceAll("/", "\\"),
     offset,
+    loaded: syncing ? results.length : 0,
     id: seq,
   });
 }
@@ -371,7 +394,18 @@ narrow.onchange = placePalette;
 placePalette();
 
 window.chrome.webview.addEventListener("message", ({ data: m }) => {
+  if (typeof m.live === "boolean") {
+    live = m.live;
+    if (daemon) {
+      if (live) {
+        dirty = true;
+        refreshResults();
+      } else $("health").textContent = "Reconnecting…";
+    }
+    return;
+  }
   if (m.start) {
+    live = m.watching;
     service = m.service;
     drives = m.drives;
     folder = m.folder;
@@ -386,7 +420,7 @@ window.chrome.webview.addEventListener("message", ({ data: m }) => {
   }
   if (m.drives) {
     drives = m.drives;
-    if (scope && !drives.some((d) => d.root === scope)) {
+    if (scope && !drives.some((d) => scope.toLowerCase().startsWith(d.root.toLowerCase()))) {
       scope = "";
       daemon = false;
       render(true);
@@ -395,25 +429,36 @@ window.chrome.webview.addEventListener("message", ({ data: m }) => {
   }
   if (m.folder) {
     folder = m.folder;
-    daemon = false;
-    scope = drives.find((d) => d.root.toLowerCase() === folder.toLowerCase())?.root || "";
+    daemon = indexedFolder();
+    scope = daemon ? folder : drives.find((d) => d.root.toLowerCase() === folder.toLowerCase())?.root || "";
     render(true);
     return;
   }
   if (m.id !== seq) return;
   busy = false;
   if (m.error) {
+    syncing = false;
+    $("rows").replaceChildren();
+    results = [];
     total = 0;
     $("count").textContent = "Search failed";
     $("health").textContent = "Unavailable";
     add($("rows"), "p", m.error);
     return;
   }
-  $("health").textContent = m.note || (daemon ? "Index connected" : "Folder indexed");
+  $("health").textContent = m.note || (daemon ? (live ? "Live index" : "Index connected") : "Folder indexed");
   total = m.total;
   $("count").textContent =
     total.toLocaleString("en-US") +
     (state.Extension ? (total === 1 ? " file" : " files") : total === 1 ? " result" : " results");
+  const before = syncing ? results[selected] : null;
+  const scroll = $("rows").scrollTop;
+  const unchanged = syncing && JSON.stringify(m.rows) === JSON.stringify(results) && results.length;
+  syncing = false;
+  if (unchanged) {
+    refreshResults();
+    return;
+  }
   if (!m.offset) {
     results = [];
     $("rows").replaceChildren();
@@ -424,7 +469,13 @@ window.chrome.webview.addEventListener("message", ({ data: m }) => {
   }
   if (!total) add($("rows"), "p", "No matches. Try a different folder or remove a filter.");
   if (!m.rows.length) total = results.length;
+  if (before) {
+    const same = results.findIndex((r) => r[0] === before[0] && r[1] === before[1]);
+    if (same >= 0) selected = same;
+    $("rows").scrollTop = scroll;
+  }
   choose(selected);
   more();
+  refreshResults();
 });
 send({ action: "start" });

@@ -18,7 +18,6 @@ use std::{
 };
 
 const PAGE: u32 = 256;
-const CAP: u64 = 250_000;
 #[derive(Deserialize, Default)]
 #[serde(default)]
 pub struct Search {
@@ -27,6 +26,7 @@ pub struct Search {
     pub sort: usize,
     pub dir: i32,
     pub offset: u32,
+    pub loaded: u32,
     pub scope: String,
     pub refresh: bool,
 }
@@ -35,7 +35,6 @@ pub struct Engine {
     pub daemon: bool,
     local: Option<VolumeIndex>,
     skipped: u64,
-    capped: bool,
     pub cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 impl Engine {
@@ -45,7 +44,6 @@ impl Engine {
             daemon,
             local: None,
             skipped: 0,
-            capped: false,
             cancelled: Default::default(),
         }
     }
@@ -54,8 +52,7 @@ impl Engine {
         let mut todo = vec![(self.folder.clone(), NTFS_ROOT_FRN)];
         let mut next = 0u64;
         self.skipped = 0;
-        self.capped = false;
-        'scan: while let Some((path, parent)) = todo.pop() {
+        while let Some((path, parent)) = todo.pop() {
             if self.cancelled.load(std::sync::atomic::Ordering::Relaxed) {
                 return Err("Location changed".into());
             }
@@ -70,10 +67,6 @@ impl Engine {
             for entry in entries {
                 if self.cancelled.load(std::sync::atomic::Ordering::Relaxed) {
                     return Err("Location changed".into());
-                }
-                if next >= CAP {
-                    self.capped = true;
-                    break 'scan;
                 }
                 let Ok(entry) = entry else {
                     self.skipped += 1;
@@ -143,7 +136,11 @@ impl Engine {
                 scope: (!s.scope.is_empty()).then(|| s.scope.clone()),
                 sort,
                 offset: s.offset,
-                limit: Some(PAGE),
+                limit: Some(if s.offset == 0 {
+                    s.loaded.max(PAGE)
+                } else {
+                    PAGE
+                }),
                 want_size: true,
                 want_mtime: true,
                 ..Default::default()
@@ -185,9 +182,7 @@ impl Engine {
                 Some(PAGE),
             );
             total = out.total;
-            if self.capped {
-                note = format!("First {CAP} entries only")
-            } else if self.skipped != 0 {
+            if self.skipped != 0 {
                 note = format!("{} skipped", self.skipped)
             }
             for hit in out.hits {

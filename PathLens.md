@@ -4,20 +4,26 @@ Launch PathLens.exe with WebView2Loader.dll beside it. The desktop window hosts
 the local HTML and JavaScript interface in Microsoft Edge WebView2. Search runs
 in Rust using goz-core. No web server or separate browser tab is required.
 
-Without gozd, PathLens starts in Documents. Use **Choose folder** to search another
-directory. This mode scans up to 250,000 entries, skips reparse points and
-inaccessible entries, and stores its index in memory. Use **Refresh** or **F5**
-after changing files. Run with an explicit root to select this mode at startup.
+With the trusted goz Windows service running, PathLens starts in **All locations**.
+It searches indexed NTFS volumes together. Choose a drive or folder in the sidebar
+to narrow the scope. WebView2 receives live query updates from the Rust client,
+which subscribes to gozd volume changes. Results load in pages of 256 as you
+scroll. The page size does not limit the number of matches.
+
+The service runs automatically after Windows starts. To set it up on another PC,
+run `.\gozd.exe install` once from an elevated terminal, then launch PathLens as
+your regular account. To remove the service, run `.\gozd.exe uninstall` elevated.
+Local users can search volume-wide names, sizes and dates. File contents are
+not indexed.
+
+Without gozd, PathLens starts in Documents. Locations outside the service index
+and explicit `--root` launches use an in-memory folder scan that skips reparse
+points and unreadable entries. Use **Refresh** or **F5** for changes in this mode.
+Neither mode has a 250,000-entry cap.
 
 ```powershell
 .\PathLens.exe --root "C:\Projects" --query "src\**\*.rs"
 ```
-
-The sidebar lists all Windows drive letters. Select a drive to search it.
-Drives outside the service index use the same scan limit as folder mode.
-With a trusted gozd running, the sidebar also offers **All locations**. The daemon indexes volume-wide names, sizes and dates for local
-users. PathLens does not install or start this service. The included gozd.exe is
-optional. Folder mode needs no administrator privileges.
 
 ## Search
 

@@ -139,6 +139,52 @@ impl Client {
             .map_err(|Relay(e)| e)
     }
 
+    /// Dedicated desktop subscription. Idle watches may be silent indefinitely.
+    /// Use a fresh authenticated pipe so no buffered query frames can be lost.
+    #[allow(dead_code)] // The command-line binary shares this module but only requests pages.
+    pub(crate) fn watch(mut changed: impl FnMut()) -> Result<(), ClientError> {
+        use goz_core::proto::{
+            FrameDecoder, MAX_SERVER_FRAME, PROTO_VERSION, decode_response_frame, feature,
+        };
+        let mut client = Self::connect(false, false)?;
+        let hello = client.request(&Request::Hello {
+            proto_min: PROTO_VERSION,
+            proto_max: PROTO_VERSION,
+            client: "PathLens".into(),
+        })?;
+        if !matches!(hello, Response::Hello {features,..} if features.iter().any(|f| f==feature::WATCH))
+        {
+            return Err(ClientError::Protocol("Watch unavailable".into()));
+        }
+        client.send(&Request::Watch {
+            volumes: None,
+            min_interval_ms: 400,
+        })?;
+        let mut frames = FrameDecoder::new(MAX_SERVER_FRAME);
+        let mut buf = [0; 8192];
+        loop {
+            let n = client
+                .pipe
+                .read(&mut buf)
+                .map_err(|e| ClientError::Protocol(e.to_string()))?;
+            if n == 0 {
+                return Err(ClientError::Unreachable);
+            }
+            frames.feed(&buf[..n]);
+            while let Some(frame) = frames
+                .next_frame()
+                .map_err(|e| ClientError::Protocol(e.to_string()))?
+            {
+                match decode_response_frame(&frame)
+                    .map_err(|e| ClientError::Protocol(e.to_string()))?
+                {
+                    Response::Watching | Response::Changed { .. } => changed(),
+                    _ => return Err(ClientError::Protocol("Unexpected watch response".into())),
+                }
+            }
+        }
+    }
+
     fn send(&mut self, req: &Request) -> Result<(), ClientError> {
         let mut out = Vec::new();
         encode_request(req, &mut out);
