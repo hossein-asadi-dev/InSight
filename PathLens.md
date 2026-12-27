@@ -13,8 +13,9 @@ after changing files. Run with an explicit root to select this mode at startup.
 .\PathLens.exe --root "C:\Projects" --query "src\**\*.rs"
 ```
 
-With a trusted gozd already running, the sidebar also offers **All locations**
-and fixed drives. The daemon indexes volume-wide names, sizes and dates for local
+The sidebar lists all Windows drive letters. Select a drive to search it.
+Drives outside the service index use the same scan limit as folder mode.
+With a trusted gozd running, the sidebar also offers **All locations**. The daemon indexes volume-wide names, sizes and dates for local
 users. PathLens does not install or start this service. The included gozd.exe is
 optional. Folder mode needs no administrator privileges.
 

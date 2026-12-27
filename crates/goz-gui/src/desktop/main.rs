@@ -25,6 +25,50 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 thread_local! {static CONTROLLER:RefCell<Option<ICoreWebView2Controller>>=const{RefCell::new(None)};}
 type Raw = windows_sys::Win32::Foundation::HWND;
+const DRIVES_CHANGED: u32 = WM_APP + 2;
+
+fn title_theme(hwnd: Raw, theme: Option<&str>) {
+    use windows_sys::Win32::Graphics::Dwm::*;
+    // WebView's --side and --ink as Windows COLORREF (BGR). Windows 10
+    // can still use immersive dark mode when custom colors aren't supported.
+    let (dark, bg, fg): (u32, u32, u32) = match theme {
+        Some("Paper") => (0, 0xeef3f3, 0x2a2d24),
+        Some("Arctic") => (0, 0xfaf6f2, 0x3d2a17),
+        _ => (1, 0x171513, 0xedf1f2),
+    };
+    for (attr, value) in [
+        (DWMWA_USE_IMMERSIVE_DARK_MODE, dark),
+        (DWMWA_CAPTION_COLOR, bg),
+        (DWMWA_TEXT_COLOR, fg),
+    ] {
+        // SAFETY: all three attributes expect a four-byte BOOL or COLORREF.
+        unsafe {
+            DwmSetWindowAttribute(hwnd, attr as u32, (&value as *const u32).cast(), 4);
+        }
+    }
+}
+
+fn drives(indexed: &[String]) -> Vec<Value> {
+    use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives};
+    let mask = unsafe { GetLogicalDrives() };
+    (b'A'..=b'Z')
+        .filter(|letter| mask & (1u32 << (letter - b'A')) != 0)
+        .map(|letter| {
+            let root = format!("{}:\\", letter as char);
+            let kind = match unsafe { GetDriveTypeW(HSTRING::from(&root).as_ptr()) } {
+                2 => "Removable",
+                3 => "Local disk",
+                4 => "Network",
+                5 => "Optical",
+                6 => "RAM disk",
+                _ => "Drive",
+            };
+            let available = indexed.iter().any(|d| d.eq_ignore_ascii_case(&root));
+            json!({"root":root,"kind":kind,"indexed":available})
+        })
+        .collect()
+}
+
 fn resize(hwnd: Raw, c: &ICoreWebView2Controller) {
     // SAFETY: hwnd and controller belong to the current thread.
     unsafe {
@@ -38,6 +82,10 @@ unsafe extern "system" fn proc(hwnd: Raw, msg: u32, w: usize, l: isize) -> isize
     // SAFETY: called by the window manager with a live HWND.
     unsafe {
         match msg {
+            WM_DEVICECHANGE => {
+                PostMessageW(hwnd, DRIVES_CHANGED, 0, 0);
+                DefWindowProcW(hwnd, msg, w, l)
+            }
             WM_SIZE => {
                 CONTROLLER.with(|slot| {
                     if let Some(c) = slot.borrow().as_ref() {
@@ -109,6 +157,7 @@ struct Task {
     folder: PathBuf,
     daemon: bool,
     search: Search,
+    cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 fn worker(rx: mpsc::Receiver<Task>, tx: mpsc::Sender<Value>, hwnd: usize) {
     let mut engine = Engine::new(PathBuf::new(), false);
@@ -121,6 +170,7 @@ fn worker(rx: mpsc::Receiver<Task>, tx: mpsc::Sender<Value>, hwnd: usize) {
         if engine.folder != task.folder || engine.daemon != task.daemon {
             engine = Engine::new(task.folder, task.daemon)
         }
+        engine.cancelled = task.cancelled;
         let mut out = engine
             .execute(&task.search)
             .unwrap_or_else(|e| json!({"error":e}));
@@ -169,7 +219,9 @@ fn run() -> Result<()> {
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or(json!({}));
-    let service = root.is_none() && search::available();
+    let mounts = search::mounts();
+    let service = mounts.is_some();
+    let indexed = mounts.unwrap_or_default();
     let mut daemon = service && root.is_none();
     let mut folder = root
         .and_then(|path| std::path::absolute(path).ok())
@@ -258,25 +310,29 @@ fn run() -> Result<()> {
         web.NavigateToString(&HSTRING::from(
             include_str!("index.html").replace("/* PATHLENS_UI */", include_str!("ui.js")),
         ))?;
+        title_theme(hwnd, settings["theme"].as_str());
         ShowWindow(hwnd, SW_SHOW);
         let mut msg = MSG::default();
         let mut displayed = Vec::<PathBuf>::new();
         let mut current_id = None;
-        let drives: Vec<_> = (b'A'..=b'Z')
-            .map(|c| format!("{}:\\", c as char))
-            .filter(|d| {
-                windows_sys::Win32::Storage::FileSystem::GetDriveTypeW(HSTRING::from(d).as_ptr())
-                    == 3
-            })
-            .collect();
+        let mut disks = drives(&indexed);
+        let mut scan = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let mut last_root = None;
         while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
+            if msg.message == DRIVES_CHANGED || msg.message == WM_SETFOCUS {
+                let fresh = drives(&indexed);
+                if fresh != disks {
+                    disks = fresh;
+                    post(&web, json!({"drives":disks}));
+                }
+            }
             for v in requests.try_iter() {
                 match v["action"].as_str() {
                     Some("start") => post(
                         &web,
-                        json!({"start":true,"settings":settings,"query":initial,"daemon":daemon,"service":service,"folder":folder,"drives":drives}),
+                        json!({"start":true,"settings":settings,"query":initial,"daemon":daemon,"service":service,"folder":folder,"drives":disks}),
                     ),
                     Some("browse") => {
                         if let Ok(dir) = pick_folder(HWND(hwnd)) {
@@ -299,6 +355,7 @@ fn run() -> Result<()> {
                     }
                     Some("prefs") => {
                         if let Some(obj) = v.get("settings").filter(|o| o.is_object()) {
+                            title_theme(hwnd, obj["theme"].as_str());
                             let _ = std::fs::write(&prefs, obj.to_string());
                         }
                     }
@@ -309,8 +366,24 @@ fn run() -> Result<()> {
                                 current_id = Some(s.id);
                                 displayed.clear();
                             }
+                            let target = if s.scope.is_empty() {
+                                folder.clone()
+                            } else if disks.iter().any(|d| d["root"] == s.scope) {
+                                PathBuf::from(&s.scope)
+                            } else {
+                                post(&web, json!({"id":s.id,"error":"Drive disconnected"}));
+                                continue;
+                            };
+                            let key = (target.clone(), daemon);
+                            if last_root.as_ref() != Some(&key) {
+                                scan.store(true, std::sync::atomic::Ordering::Relaxed);
+                                scan =
+                                    std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+                                last_root = Some(key);
+                            }
                             let _ = tasks.send(Task {
-                                folder: folder.clone(),
+                                cancelled: scan.clone(),
+                                folder: target,
                                 daemon,
                                 search: s,
                             });

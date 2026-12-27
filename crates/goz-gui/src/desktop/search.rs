@@ -36,6 +36,7 @@ pub struct Engine {
     local: Option<VolumeIndex>,
     skipped: u64,
     capped: bool,
+    pub cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 impl Engine {
     pub fn new(folder: PathBuf, daemon: bool) -> Self {
@@ -45,6 +46,7 @@ impl Engine {
             local: None,
             skipped: 0,
             capped: false,
+            cancelled: Default::default(),
         }
     }
     fn scan(&mut self) -> Result<(), String> {
@@ -54,6 +56,9 @@ impl Engine {
         self.skipped = 0;
         self.capped = false;
         'scan: while let Some((path, parent)) = todo.pop() {
+            if self.cancelled.load(std::sync::atomic::Ordering::Relaxed) {
+                return Err("Location changed".into());
+            }
             let entries = match fs::read_dir(&path) {
                 Ok(v) => v,
                 Err(e) if path == self.folder => return Err(e.to_string()),
@@ -63,6 +68,9 @@ impl Engine {
                 }
             };
             for entry in entries {
+                if self.cancelled.load(std::sync::atomic::Ordering::Relaxed) {
+                    return Err("Location changed".into());
+                }
                 if next >= CAP {
                     self.capped = true;
                     break 'scan;
@@ -190,10 +198,14 @@ impl Engine {
         Ok(json!({"rows":rows,"total":total,"note":note,"offset":s.offset}))
     }
 }
-pub fn available() -> bool {
-    Client::connect(false, false)
-        .and_then(|mut c| c.request(&Request::Status))
-        .is_ok()
+pub fn mounts() -> Option<Vec<String>> {
+    let mut client = Client::connect(false, false).ok()?;
+    match client.request(&Request::Status).ok()? {
+        goz_core::proto::Response::Status(status) => {
+            Some(status.volumes.into_iter().flat_map(|v| v.mounts).collect())
+        }
+        _ => None,
+    }
 }
 fn reason(e: ClientError) -> String {
     match e {

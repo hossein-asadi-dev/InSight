@@ -100,14 +100,15 @@ function locations() {
       hideNav();
       render();
     });
-    b.title = isService ? title : folder;
+    b.title = d || (isService ? title : folder);
     b.classList.toggle("active", daemon === isService && scope === d);
   }
   if (service) {
     location("all", "All locations", "", true);
-    for (const d of drives) location("drive", "Local disk (" + d.slice(0, 2) + ")", d, true);
   }
-  if (!daemon) location("Folder", folder.split(slash).filter(Boolean).pop() || folder, "", false);
+  for (const d of drives) location("drive", d.kind + " (" + d.root.slice(0, 2) + ")", d.root, d.indexed);
+  if (!drives.some((d) => d.root.toLowerCase() === folder.toLowerCase()))
+    location("Folder", folder.split(slash).filter(Boolean).pop() || folder, "", false);
   btn(nav, "Folder", "Choose folder…", () => {
     hideNav();
     send({ action: "browse" });
@@ -208,7 +209,7 @@ function render(refresh = false) {
     }
     btn(f, "", "＋ Filter", () => openFilter());
   }
-  $("scope").textContent = daemon ? scope || "All locations" : folder;
+  $("scope").textContent = scope || (daemon ? "All locations" : folder);
   $("scope").title = $("scope").textContent;
   $("head").replaceChildren();
   ["Name", "Folder path", "Size", "Modified"].forEach((t, i) =>
@@ -375,6 +376,7 @@ window.chrome.webview.addEventListener("message", ({ data: m }) => {
     drives = m.drives;
     folder = m.folder;
     daemon = m.daemon;
+    if (!daemon) scope = drives.find((d) => d.root.toLowerCase() === folder.toLowerCase())?.root || "";
     q.value = m.query;
     saved = Array.isArray(m.settings.saved) ? m.settings.saved.filter((v) => typeof v === "string") : [];
     showSaved();
@@ -382,10 +384,19 @@ window.chrome.webview.addEventListener("message", ({ data: m }) => {
     render();
     return;
   }
+  if (m.drives) {
+    drives = m.drives;
+    if (scope && !drives.some((d) => d.root === scope)) {
+      scope = "";
+      daemon = false;
+      render(true);
+    } else locations();
+    return;
+  }
   if (m.folder) {
     folder = m.folder;
     daemon = false;
-    scope = "";
+    scope = drives.find((d) => d.root.toLowerCase() === folder.toLowerCase())?.root || "";
     render(true);
     return;
   }
