@@ -9,6 +9,7 @@ on:
   push:
     tags:
       - "v*"
+      - "!v0.10.1"
       - "!v0.10.0" # Published manually with the verified Windows GNU packages.
 
 # Least privilege by default; the release job elevates to contents: write.
@@ -76,7 +77,7 @@ jobs:
       # and usage guide, so the download is self-contained.
       # InSight-vX.Y.Z-windows-x86_64.zip: the exe with its license, readme and
       # docs/, so the readme's links work offline.
-      # InSight-vX.Y.Z-x64.msi: all four, validated with the ICE suite.
+      # InSight-vX.Y.Z-x64.msi: desktop and service, validated with the ICE suite.
       # Then SHA256SUMS.txt over the three, in `sha256sum -c` format.
       - name: Package
         shell: pwsh
@@ -94,7 +95,7 @@ jobs:
             crates/goz-gui/LICENSE, `
             crates/goz-gui/README.md, `
             crates/goz-gui/docs
-          ./installer/build-msi.ps1 -OutDir dist -Version ($env:TAG -replace '^v', '') -Validate | Out-Null
+          ./installer/build-msi.ps1 -Compact -OutDir dist -Version ($env:TAG -replace '^v', '') -Validate | Out-Null
           $sums = Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
             '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant(), $_.Name
           }

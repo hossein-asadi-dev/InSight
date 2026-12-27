@@ -1,9 +1,9 @@
 <h1 align="center">InSight</h1>
 <p align="center"><strong>Every File in Sight</strong></p>
 <p align="center">
-  <strong>Windows x64 · v0.10.0</strong><br>
-  <a href="https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.0/InSight-v0.10.0-x64.msi"><strong>Download installer (.msi)</strong></a> ·
-  <a href="https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.0/InSight-v0.10.0-portable-x64.zip"><strong>Download portable (.zip)</strong></a>
+  <strong>Windows x64 · v0.10.1</strong><br>
+  <a href="https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.1/InSight-v0.10.1-x64.msi"><strong>Download installer (.msi)</strong></a> ·
+  <a href="https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.1/InSight-v0.10.1-portable-x64.zip"><strong>Download portable (.zip)</strong></a>
 </p>
 <p align="center">
   <a href="#install">Install</a> ·
@@ -26,16 +26,20 @@ Type **`src\*.rs`** and InSight shows three filters — **Folder is src**, **Ext
 - **Live results.** The optional Windows service follows the NTFS change journal so indexed searches reflect new, renamed, moved, and deleted files.
 - **Large result sets.** InSight loads 256 results at a time as you scroll. There is no 250,000-entry cutoff.
 - **Saved searches.** Keep frequently used patterns in the sidebar. InSight saves them and your theme in `%LOCALAPPDATA%\InSight`.
+- **Windows context menu.** Right-click a file or folder, or press **Shift+F10**, to access Shell commands such as Rename and Properties.
+- **System tray.** Close the window to hide it. Click the tray icon to restore it or right-click and choose **Exit InSight** to quit the desktop app. The indexing service keeps running.
 - **File details.** Select a result and press **Enter** to inspect its path, size, and modification time or reveal it in File Explorer.
 
 ## Install
 
 Both downloads require **Windows 10 or 11 (x64)** and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-- **[Windows installer](https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.0/InSight-v0.10.0-x64.msi)** — Run the MSI as an administrator, then open InSight from Start. It installs the automatic index service and uses the same service name and installation directory as goz. It can replace an existing goz installation. On shared PCs, review the [metadata access policy](docs/SECURITY.md) first.
-- **[Portable ZIP](https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.0/InSight-v0.10.0-portable-x64.zip)** — Extract the entire archive and run `InSight.exe` alongside `WebView2Loader.dll`. No administrator access is required. InSight uses an existing index service if available. Otherwise, select **Choose folder** and press **F5** to rescan after changes. Preferences and the WebView2 profile are stored in `%LOCALAPPDATA%\InSight`.
+- **[Windows installer](https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.1/InSight-v0.10.1-x64.msi)** — Run the MSI as an administrator, then open InSight from Start. It installs the automatic index service and uses the same service name and installation directory as goz. It can replace an existing goz installation. On shared PCs, review the [metadata access policy](docs/SECURITY.md) first.
+- **[Portable ZIP](https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.1/InSight-v0.10.1-portable-x64.zip)** — Extract the entire archive and run `InSight.exe` alongside `WebView2Loader.dll`. No administrator access is required. InSight uses an existing index service if available. Otherwise, select **Choose folder** and press **F5** to rescan after changes. Preferences and the WebView2 profile are stored in `%LOCALAPPDATA%\InSight`.
 
-The application and MSI are unsigned. Compare the output of `Get-FileHash .\InSight-v0.10.0-x64.msi` or the equivalent ZIP command with [SHA-256 checksums](https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.0/SHA256SUMS.txt).
+**Upgrading from v0.10.0?** Exit InSight from the tray if it is running. The smaller MSI installs only InSight and the indexing service. Upgrading removes the previous MSI's classic interface and command-line client. Keep the earlier package if you rely on either tool.
+
+The application and MSI are unsigned. Compare the output of `Get-FileHash .\InSight-v0.10.1-x64.msi` or the equivalent ZIP command with [SHA-256 checksums](https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.1/SHA256SUMS.txt).
 
 ## Build from source
 

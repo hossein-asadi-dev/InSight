@@ -30,7 +30,8 @@
 
   Built by installer/build-msi.ps1, which passes these variables:
     Version     X.Y.Z (goz's version, without a pre-release suffix)
-    GozdExe, GozExe, GozGuiExe
+    Compact     omit the legacy desktop, CLI and PATH entry when set
+    GozdExe, InSightExe, GozExe, GozGuiExe
                 the release binaries
     LicenseFile LICENSE
     LicenseRtf  LICENSE as RTF, for the license page (made by the script)
@@ -41,8 +42,11 @@
 
   <?ifndef Version?><?error Pass -d Version=X.Y.Z ?><?endif?>
   <?ifndef GozdExe?><?error Pass -d GozdExe=path\to\gozd.exe ?><?endif?>
+  <?ifndef Compact?>
   <?ifndef GozExe?><?error Pass -d GozExe=path\to\goz.exe ?><?endif?>
   <?ifndef GozGuiExe?><?error Pass -d GozGuiExe=path\to\goz-gui.exe ?><?endif?>
+  <?endif?>
+  <?ifndef InSightExe?><?error Pass -d InSightExe=path\to\InSight.exe ?><?endif?>
   <?ifndef LicenseFile?><?error Pass -d LicenseFile=path\to\LICENSE ?><?endif?>
   <?ifndef LicenseRtf?><?error Pass -d LicenseRtf=path\to\License.rtf ?><?endif?>
   <?ifndef IconFile?><?error Pass -d IconFile=path\to\goz.ico ?><?endif?>
@@ -106,8 +110,10 @@
 
     <Feature Id="Main" Title="InSight" AllowAbsent="no">
       <ComponentRef Id="Service" />
+      <?ifndef Compact?>
       <ComponentRef Id="Cli" />
       <ComponentRef Id="Gui" />
+      <?endif?>
       <ComponentRef Id="InSightDesktop" />
       <?ifdef WebViewLoader?>
       <ComponentRef Id="WebViewRuntimeLoader" />
@@ -131,6 +137,7 @@
       <RemoveFolder Id="RemoveGozFolder" Directory="GozFolder" On="uninstall" />
     </Component>
 
+    <?ifndef Compact?>
     <Component Id="Cli" Directory="GozFolder">
       <File Id="GozExe" Name="goz.exe" Source="$(GozExe)" KeyPath="yes" />
       <Environment Id="SystemPath" Name="PATH" Value="[GozFolder]" Part="last" Action="set"
@@ -140,6 +147,8 @@
     <Component Id="Gui" Directory="GozFolder">
       <File Id="GozGuiExe" Name="goz-gui.exe" Source="$(GozGuiExe)" KeyPath="yes" />
     </Component>
+
+    <?endif?>
 
     <Component Id="InSightDesktop" Directory="GozFolder">
       <File Id="InSightExe" Name="InSight.exe" Source="$(InSightExe)" KeyPath="yes" />

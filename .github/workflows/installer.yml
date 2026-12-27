@@ -54,6 +54,7 @@ jobs:
       - name: Build the packages
         shell: pwsh
         run: |
+          ./installer/build-msi.ps1 -Compact -OutDir dist/compact -Validate
           ./installer/build-msi.ps1 -OutDir dist -Validate
           ./installer/build-msi.ps1 -OutDir dist -Version 99.0.0
 
@@ -63,7 +64,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          gh release download $env:OLD_TAG --dir old --pattern "goz-gui-$env:OLD_TAG-x64.msi" `
+          gh release download $env:OLD_TAG --repo mustafaahci/goz --dir old --pattern "goz-gui-$env:OLD_TAG-x64.msi" `
             --pattern "goz-$env:OLD_TAG-windows-x86_64.zip"
           Expand-Archive "old/goz-$env:OLD_TAG-windows-x86_64.zip" old/goz
 

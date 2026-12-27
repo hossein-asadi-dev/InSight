@@ -24,6 +24,8 @@ param(
     [string] $BinDir = (Join-Path $PSScriptRoot '..\target\release'),
     # The goz-gui.exe to package.
     [string] $GuiExe = (Join-Path $PSScriptRoot '..\target\release-gui\goz-gui.exe'),
+    # Ship just InSight and its service, omitting the classic UI and CLI.
+    [switch] $Compact,
     # Where the .msi goes (made if missing).
     [string] $OutDir = (Join-Path $PSScriptRoot '..\target\installer'),
     # The version; the one in Cargo.toml when not given.
@@ -40,10 +42,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$goz = (Resolve-Path (Join-Path $BinDir 'goz.exe')).Path
 $gozd = (Resolve-Path (Join-Path $BinDir 'gozd.exe')).Path
-$gui = (Resolve-Path $GuiExe).Path
-$desktop = (Resolve-Path (Join-Path (Split-Path $gui) 'InSight.exe')).Path
+$desktop = (Resolve-Path (Join-Path (Split-Path $GuiExe) 'InSight.exe')).Path
 $license = Join-Path $root 'LICENSE'
 $icon = Join-Path $root 'crates\goz-gui\assets\goz.ico'
 
@@ -113,8 +113,6 @@ try {
         '-ext', $UiExtension,
         '-d', "Version=$msiVersion",
         '-d', "GozdExe=$gozd",
-        '-d', "GozExe=$goz",
-        '-d', "GozGuiExe=$gui",
         '-d', "InSightExe=$desktop",
         '-d', "LicenseFile=$license",
         '-d', "LicenseRtf=$rtfFile",
@@ -123,6 +121,13 @@ try {
         '-pdbtype', 'none',
         '-o', $msi
     )
+    if ($Compact) {
+        $wixArgs += @('-d', 'Compact=1')
+    } else {
+        $goz = (Resolve-Path (Join-Path $BinDir 'goz.exe')).Path
+        $gui = (Resolve-Path $GuiExe).Path
+        $wixArgs += @('-d', "GozExe=$goz", '-d', "GozGuiExe=$gui")
+    }
     # GNU links the loader dynamically. MSVC links it statically.
     $loader = Join-Path (Split-Path $desktop) 'WebView2Loader.dll'
     if (Test-Path -LiteralPath $loader) {
