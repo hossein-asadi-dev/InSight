@@ -97,6 +97,10 @@ unsafe extern "system" fn proc(hwnd: Raw, msg: u32, w: usize, l: isize) -> isize
     // SAFETY: called by the window manager with a live HWND.
     unsafe {
         match msg {
+            // Supply a large shell icon without adding a small caption icon.
+            WM_GETICON if w == ICON_BIG as usize => {
+                LoadIconW(GetModuleHandleW(std::ptr::null()), 1 as *const u16) as isize
+            }
             WM_DEVICECHANGE => {
                 PostMessageW(hwnd, DRIVES_CHANGED, 0, 0);
                 DefWindowProcW(hwnd, msg, w, l)
@@ -272,7 +276,7 @@ fn run() -> Result<()> {
             return Err(std::io::Error::last_os_error().into());
         }
         let hwnd = CreateWindowExW(
-            0,
+            WS_EX_DLGMODALFRAME,
             class,
             windows_sys::w!("InSight — Every File in Sight"),
             WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
