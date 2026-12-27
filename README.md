@@ -1,104 +1,102 @@
-# InSight
+<h1 align="center">InSight</h1>
+<p align="center"><strong>Every File in Sight</strong></p>
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#search-by-example">Search examples</a> ·
+  <a href="#themes">Themes</a> ·
+  <a href="docs/DESIGN.md">Index design</a> ·
+  <a href="LICENSE">MIT license</a>
+</p>
 
-**Every File in Sight**
+InSight is a Windows file search app that turns path patterns into editable filters. Search across fixed NTFS drives as you type, or pick a single folder and start searching without administrator access.
 
-[Windows desktop app and setup guide](InSight.md)
+Type **`src\*.rs`** and InSight shows three filters — **Folder is src**, **Extension is rs**, and **Direct only**. Click the last one to include subfolders without rewriting the query.
 
-## Upstream goz search engine
-
-[![CI](https://github.com/mustafaahci/goz/actions/workflows/ci.yml/badge.svg)](https://github.com/mustafaahci/goz/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6.svg)](#requirements)
-[![Rust](https://img.shields.io/badge/rust-1.94%2B-orange.svg)](rust-toolchain.toml)
-
-**goz** *(göz, pronounced /ɟøz/)* is an instant file-search engine for Windows NTFS, written in Rust: an open-source alternative to voidtools Everything.
-
-It indexes every filename on your fixed NTFS volumes, keeps the index in sync as files change, and answers searches in milliseconds, from the command line, from the [desktop app](#desktop-app), or from your own programs over a named pipe.
+[![InSight in Carbon showing 141 Rust files directly inside src folders and the three corresponding filters](docs/screenshots/carbon.png)](docs/screenshots/carbon.png)
 
 ## Features
 
-- **Fast.** 3x to 9x faster than Everything 1.5 on the same machine and the same index ([benchmarks](docs/BENCHMARKS.md)).
-- **Everything's search syntax.** Boolean operators, wildcards, `regex:`, `size:`, `dm:`, `ext:`, `content:`, folder relations such as `child:` and `ancestor:`, and more.
-- **A drop-in for `es.exe`.** Accepts `es.exe`'s switches and returns its exit codes, with native `--json` output.
-- **Always current.** Follows the NTFS change journal, sizes it to the volume, and picks up disks attached later.
-- **Honest about its state.** Each volume reports whether it is in sync, indexing, rescanning or offline; results are flagged incomplete until every volume is indexed.
-
-## Desktop app
-
-**[goz-gui](crates/goz-gui/README.md)** is the desktop app for goz, with Everything 1.5's window, menus and keys: results as you type, tabs, sidebars, a preview pane and thumbnails.
-
-<a href="crates/goz-gui/README.md">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="crates/goz-gui/docs/images/hero-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="crates/goz-gui/docs/images/hero-light.png">
-    <img src="crates/goz-gui/docs/images/hero-light.png" alt="goz-gui showing search results as you type, with the Preview pane open" width="800">
-  </picture>
-</a>
-
-goz's installer includes it ([Install](#install)); there is a portable `goz-gui` zip too. Its [README](crates/goz-gui/README.md) has the details.
-
-## Requirements
-
-- Windows 10 or 11, NTFS volumes
-- Administrator rights to install the service
-- Rust 1.94 or newer, only to build from source
+- **Visual search.** Start with a pattern or use **+ Filter**. Click a filter to edit or remove it.
+- **Flexible scope.** Search **All locations** at once, narrow the results to a drive, or choose a folder from the sidebar.
+- **Live results.** The optional Windows service follows the NTFS change journal so indexed searches reflect new, renamed, moved, and deleted files.
+- **Large result sets.** InSight loads 256 results at a time as you scroll. There is no 250,000-entry cutoff.
+- **Saved searches.** Keep frequently used patterns in the sidebar. InSight saves them and your theme in `%LOCALAPPDATA%\InSight`.
+- **File details.** Select a result and press **Enter** to inspect its path, size, and modification time or reveal it in File Explorer.
 
 ## Install
 
-Download `goz-vX.Y.Z-x64.msi` from the [latest release](https://github.com/mustafaahci/goz/releases/latest) and open it. Windows asks for an administrator once; then the service is running, goz-gui is in the Start menu and `goz` works in a new terminal. A newer MSI upgrades an older one.
+Build InSight from source on **64-bit Windows 10 or 11**. You need [Git for Windows](https://git-scm.com/download/win), [Rust 1.94 or later](https://www.rust-lang.org/tools/install) with the x64 MSVC toolchain, and [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++** and a Windows SDK. The interface uses the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-| Binary | Role |
-| --- | --- |
-| `gozd.exe` | The indexing service. Runs elevated, owns the index, serves queries. |
-| `goz.exe` | The command-line client. Runs as you. |
-| `goz-gui.exe` | The [desktop app](#desktop-app). Runs as you. |
+### 1. Build and launch
 
-The installer is not code-signed yet, so Windows may say "Windows protected your PC" when you open it: choose **More info → Run anyway**.
+Run these commands in a regular PowerShell window.
 
-### Without the installer
-
-`goz-vX.Y.Z-windows-x86_64.zip` in the same release has `goz.exe` and `gozd.exe`; `cargo build --release` builds them. From an elevated terminal, install gozd as an auto-start Windows service:
-
-```
-gozd install     # copy to C:\Program Files\goz, register and start
-gozd status      # check its state
-gozd uninstall   # stop and remove it
+```powershell
+git clone https://github.com/hossein-asadi-dev/InSight.git
+cd InSight
+cargo build --locked --profile release-gui -p goz-gui --bin InSight
+.\target\release-gui\InSight.exe
 ```
 
-To upgrade, run `install` again from the new `gozd.exe`. To try goz without installing, run `gozd run --console` in an elevated terminal instead.
+Without the index service, InSight starts in **Documents**. Click **Choose folder** to scan another directory. This mode skips unreadable entries and reparse points. Press **F5** to rescan after files change.
 
-## Usage
+### 2. Enable live search across drives (optional)
 
-```
-goz report.pdf                          # search everywhere
-goz -path C:\Users\me invoice -n 50     # within a folder, first 50 results
-goz ext:pdf dm:lastmonth size:">1mb"    # by type, date and size
-goz -argv "report|invoice !draft"       # OR and NOT
-goz *.cs content:TODO                   # file content
-goz --json kernel32.dll                 # machine-readable output
-goz --status                            # index and service status
+From the repository root, build the indexing service in your regular terminal.
+
+```powershell
+cargo build --locked --release -p goz-daemon --bin gozd
 ```
 
-See the **[usage guide](docs/USAGE.md)** for every switch, the full search syntax, index options, content search and the protocol for programs. `goz --help` prints the same reference in short.
+> [!IMPORTANT]
+> The service reads NTFS file tables with elevated privileges. Any local user can search indexed names, paths, sizes, and dates, including metadata for files they cannot open. File contents are not indexed. Review the [security model](docs/SECURITY.md) before enabling this on a shared PC.
 
-## Documentation
+Open **PowerShell as Administrator** in the repository root and run the following commands.
 
-| Document | Contents |
-| --- | --- |
-| [Desktop app](crates/goz-gui/README.md) | goz-gui: features, keyboard shortcuts, installing and building it |
-| [Usage guide](docs/USAGE.md) | Command line, running the service, search syntax, index options, content search, protocol |
-| [Benchmarks](docs/BENCHMARKS.md) | Speed, memory and startup against Everything 1.5 and 1.4 |
-| [Design](docs/DESIGN.md) | How the index is built, kept in sync and queried |
-| [Security](docs/SECURITY.md) | Trust model and how to report a vulnerability |
+```powershell
+.\target\release\gozd.exe install
+.\target\release\gozd.exe status
+```
 
-## Security
+Restart InSight as your regular user. **All locations** searches the indexed fixed NTFS volumes together. Results may be incomplete while the first index builds. The **InSight File Index** service starts automatically with Windows.
 
-gozd runs elevated and reads each volume's file table directly, which bypasses per-file permissions. Any local user can search the resulting index of names, sizes and dates (not file contents), the same trust model as Everything. See [SECURITY.md](docs/SECURITY.md).
+To remove the service, run `.\target\release\gozd.exe uninstall` from an elevated PowerShell window in the repository root. Folder search remains available.
 
-## Contributing
+## Search by example
 
-Issues and pull requests are welcome.
+A backslash separates a folder from a filename. Compare the first two patterns to see how one character changes the search.
+
+| Pattern | What it finds | Example match |
+| --- | --- | --- |
+| `abc*.pdf` | PDF filenames beginning with `abc` | `Reports\abc-2026.pdf` |
+| `abc\*.pdf` | PDFs directly inside a folder named `abc` | `abc\invoice.pdf` |
+| `abc*\*.pdf` | PDFs directly inside folders whose names start with `abc` | `abc-west\invoice.pdf` |
+| `abc\*\*.pdf` | PDFs exactly one folder below `abc` | `abc\April\invoice.pdf` |
+| `abc\**\*.pdf` | PDFs anywhere under `abc`, including nested folders | `abc\2026\April\invoice.pdf` |
+| `abc\a?.pdf` | PDFs with a two-character base name starting with `a` inside `abc` | `abc\a7.pdf` |
+
+Press **Ctrl+K** to focus the search box. Use **↑** and **↓** to move through results. Choose **Save search** to reuse a query later.
+
+You can also launch a folder search directly from PowerShell. Replace `C:\Projects` with an existing directory. An explicit `--root` uses folder scanning even when the service is running.
+
+```powershell
+.\target\release-gui\InSight.exe --root "C:\Projects" --query "src\**\*.rs"
+```
+
+## Themes
+
+Use the three color buttons at the bottom of the sidebar to switch themes. The Windows title bar follows your selection. [Carbon](docs/screenshots/carbon.png), shown above, pairs a dark background with amber accents. Click either light theme below to view it at full size.
+
+| Paper · warm white and green | Arctic · cool white and blue |
+| :---: | :---: |
+| [![Paper theme with green filters and a warm white title bar](docs/screenshots/paper.png)](docs/screenshots/paper.png) | [![Arctic theme with blue filters and a cool white title bar](docs/screenshots/arctic.png)](docs/screenshots/arctic.png) |
+
+## Under the hood
+
+InSight is a fork of [goz](https://github.com/mustafaahci/goz) by Mustafa Ahci. The desktop app hosts its local interface in WebView2. The Rust client sends queries to `gozd` over a Windows named pipe. The service builds an in-memory index from NTFS file records and follows the USN change journal to keep it current.
+
+Explore the [desktop guide](InSight.md), [index design](docs/DESIGN.md), [goz command-line reference](docs/USAGE.md), or [classic Win32 client](crates/goz-gui/README.md).
 
 ## License
 
-[MIT](LICENSE)
+InSight is available under the [MIT License](LICENSE).
