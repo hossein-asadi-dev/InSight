@@ -1,6 +1,11 @@
 <h1 align="center">InSight</h1>
 <p align="center"><strong>Every File in Sight</strong></p>
 <p align="center">
+  <strong>Windows x64 · v0.10.0</strong><br>
+  <a href="https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.0/InSight-v0.10.0-x64.msi"><strong>Download installer (.msi)</strong></a> ·
+  <a href="https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.0/InSight-v0.10.0-portable-x64.zip"><strong>Download portable (.zip)</strong></a>
+</p>
+<p align="center">
   <a href="#install">Install</a> ·
   <a href="#search-by-example">Search examples</a> ·
   <a href="#themes">Themes</a> ·
@@ -25,7 +30,16 @@ Type **`src\*.rs`** and InSight shows three filters — **Folder is src**, **Ext
 
 ## Install
 
-Build InSight from source on **64-bit Windows 10 or 11**. You need [Git for Windows](https://git-scm.com/download/win), [Rust 1.94 or later](https://www.rust-lang.org/tools/install) with the x64 MSVC toolchain, and [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++** and a Windows SDK. The interface uses the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+Both downloads require **Windows 10 or 11 (x64)** and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+- **[Windows installer](https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.0/InSight-v0.10.0-x64.msi)** — Run the MSI as an administrator, then open InSight from Start. It installs the automatic index service and uses the same service name and installation directory as goz. It can replace an existing goz installation. On shared PCs, review the [metadata access policy](docs/SECURITY.md) first.
+- **[Portable ZIP](https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.0/InSight-v0.10.0-portable-x64.zip)** — Extract the entire archive and run `InSight.exe` alongside `WebView2Loader.dll`. No administrator access is required. InSight uses an existing index service if available. Otherwise, select **Choose folder** and press **F5** to rescan after changes. Preferences and the WebView2 profile are stored in `%LOCALAPPDATA%\InSight`.
+
+The application and MSI are unsigned. Compare the output of `Get-FileHash .\InSight-v0.10.0-x64.msi` or the equivalent ZIP command with [SHA-256 checksums](https://github.com/hossein-asadi-dev/InSight/releases/download/v0.10.0/SHA256SUMS.txt).
+
+## Build from source
+
+You need [Git for Windows](https://git-scm.com/download/win), [Rust 1.94 or later](https://www.rust-lang.org/tools/install) with the x64 MSVC toolchain, and [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++** and a Windows SDK.
 
 ### 1. Build and launch
 

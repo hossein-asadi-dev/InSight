@@ -51,7 +51,7 @@
   <?define UpgradeCode = "730C4D86-B70E-4F38-938D-A9BBEE630094" ?>
 
   <Package Name="InSight"
-           Manufacturer="Mustafa Ahci"
+           Manufacturer="InSight contributors"
            Version="$(Version)"
            UpgradeCode="$(UpgradeCode)"
            Scope="perMachine"
@@ -74,10 +74,10 @@
     <!-- Settings > Apps -->
     <Icon Id="goz.ico" SourceFile="$(IconFile)" />
     <Property Id="ARPPRODUCTICON" Value="goz.ico" />
-    <Property Id="ARPHELPLINK" Value="https://github.com/mustafaahci/goz" />
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/mustafaahci/goz" />
-    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/mustafaahci/goz/releases" />
-    <Property Id="ARPCONTACT" Value="Mustafa Ahci" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/hossein-asadi-dev/InSight" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/hossein-asadi-dev/InSight" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/hossein-asadi-dev/InSight/releases" />
+    <Property Id="ARPCONTACT" Value="InSight contributors" />
 
     <!-- Welcome and license, then Install. It also sets ARPNOMODIFY: with
          one feature there is nothing to modify. -->
@@ -104,11 +104,14 @@
       <Directory Id="GozFolder" Name="goz" />
     </StandardDirectory>
 
-    <Feature Id="Main" Title="goz" AllowAbsent="no">
+    <Feature Id="Main" Title="InSight" AllowAbsent="no">
       <ComponentRef Id="Service" />
       <ComponentRef Id="Cli" />
       <ComponentRef Id="Gui" />
       <ComponentRef Id="InSightDesktop" />
+      <?ifdef WebViewLoader?>
+      <ComponentRef Id="WebViewRuntimeLoader" />
+      <?endif?>
       <ComponentRef Id="License" />
     </Feature>
 
@@ -147,6 +150,12 @@
                 Target="[#InSightExe]"
                 WorkingDirectory="GozFolder" />
     </Component>
+
+    <?ifdef WebViewLoader?>
+    <Component Id="WebViewRuntimeLoader" Directory="GozFolder">
+      <File Id="LoaderDll" Name="WebView2Loader.dll" Source="$(WebViewLoader)" KeyPath="yes" />
+    </Component>
+    <?endif?>
 
     <Component Id="License" Directory="GozFolder">
       <File Id="LicenseTxt" Name="LICENSE.txt" Source="$(LicenseFile)" KeyPath="yes" />

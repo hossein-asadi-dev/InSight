@@ -123,6 +123,11 @@ try {
         '-pdbtype', 'none',
         '-o', $msi
     )
+    # GNU links the loader dynamically. MSVC links it statically.
+    $loader = Join-Path (Split-Path $desktop) 'WebView2Loader.dll'
+    if (Test-Path -LiteralPath $loader) {
+        $wixArgs += @('-d', "WebViewLoader=$loader")
+    }
     & $Wix @wixArgs | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "wix build failed (exit code $LASTEXITCODE)" }
 

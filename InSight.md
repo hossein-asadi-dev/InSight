@@ -2,7 +2,7 @@
 
 **Every File in Sight**
 
-Launch InSight.exe with WebView2Loader.dll beside it. The desktop window hosts
+Launch InSight.exe from the extracted folder. Keep WebView2Loader.dll beside it if supplied. The desktop window hosts
 the local HTML and JavaScript interface in Microsoft Edge WebView2. Search runs
 in Rust using goz-core. No web server or separate browser tab is required.
 

@@ -9,6 +9,7 @@ on:
   push:
     tags:
       - "v*"
+      - "!v0.10.0" # Published manually with the verified Windows GNU packages.
 
 # Least privilege by default; the release job elevates to contents: write.
 permissions:
@@ -94,7 +95,7 @@ jobs:
             crates/goz-gui/README.md, `
             crates/goz-gui/docs
           ./installer/build-msi.ps1 -OutDir dist -Version ($env:TAG -replace '^v', '') -Validate | Out-Null
-          $sums = Get-ChildItem dist -File -Filter 'goz-*' | Sort-Object Name | ForEach-Object {
+          $sums = Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
             '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant(), $_.Name
           }
           [IO.File]::WriteAllText((Join-Path $PWD 'dist/SHA256SUMS.txt'), ($sums -join "`n") + "`n")
