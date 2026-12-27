@@ -39,10 +39,11 @@ const SIZE_FORMATS: [(SizeFormat, &str); 4] = [
 ];
 
 /// As View > Theme and View > On Top name them.
-const THEMES: [(ThemeMode, &str); 3] = [
+const THEMES: [(ThemeMode, &str); 4] = [
     (ThemeMode::UserDefault, "User Default"),
-    (ThemeMode::Standard, "Standard"),
-    (ThemeMode::Dark, "Dark"),
+    (ThemeMode::Standard, "Paper"),
+    (ThemeMode::Dark, "Carbon"),
+    (ThemeMode::Arctic, "Arctic"),
 ];
 const ON_TOPS: [(OnTop, &str); 3] = [
     (OnTop::Never, "Never"),

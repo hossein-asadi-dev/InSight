@@ -118,13 +118,13 @@ impl App {
     }
 
     /// The palette of the theme with Fonts and Colors' colours.
-    pub(super) fn custom_palette(&self, dark: bool) -> Palette {
+    pub(super) fn custom_palette(&self) -> Palette {
         self.prefs
             .borrow()
             .base
             .custom
             .colors
-            .apply(Palette::new(dark), &crate::theme::system_accent)
+            .apply(Palette::for_mode(self.theme_mode()), &crate::theme::system_accent)
     }
 
     /// The search box's font: Fonts and Colors' Search Edit, bold when its

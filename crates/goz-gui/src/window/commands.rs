@@ -252,6 +252,7 @@ impl App {
             menu::THEME_USER_DEFAULT => self.set_theme_mode(ThemeMode::UserDefault),
             menu::THEME_STANDARD => self.set_theme_mode(ThemeMode::Standard),
             menu::THEME_DARK => self.set_theme_mode(ThemeMode::Dark),
+            menu::THEME_ARCTIC => self.set_theme_mode(ThemeMode::Arctic),
             menu::ON_TOP_NEVER => self.set_on_top(OnTop::Never),
             menu::ON_TOP_ALWAYS => self.set_on_top(OnTop::Always),
             menu::ON_TOP_SEARCHING => self.set_on_top(OnTop::WhileSearching),
@@ -288,10 +289,10 @@ impl App {
             menu::WEBSITE => actions::open_url(self.hwnd, actions::WEBSITE_URL),
             menu::ABOUT => self.message_box(
                 &crate::text::fmt(
-                    "goz-gui {}\n\nA native Windows front end for goz, the instant NTFS file search.\n{}",
+                    "PathLens {}\n\nWindows file search based on goz.\n{}",
                     &[&env!("CARGO_PKG_VERSION"), &"https://github.com/mustafaahci/goz"],
                 ),
-                "About goz-gui",
+                "About PathLens",
             ),
             _ => {
                 if let Some(filter) = Filter::from_menu_id(id) {
@@ -381,6 +382,7 @@ impl App {
                 ThemeMode::UserDefault => menu::THEME_USER_DEFAULT,
                 ThemeMode::Standard => menu::THEME_STANDARD,
                 ThemeMode::Dark => menu::THEME_DARK,
+                ThemeMode::Arctic => menu::THEME_ARCTIC,
             },
             on_top: self.on_top.get().menu_id(),
             view: view_id(self.view()),

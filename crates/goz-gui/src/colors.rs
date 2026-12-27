@@ -750,8 +750,8 @@ impl Colors {
             pal.fg = fg;
         }
         let hl = self.look(dark, Item::ResultList, State::Highlighted);
-        pal.hl_fg = hl.fg;
-        pal.hl_bg = hl.bg;
+        pal.hl_fg = hl.fg.or(pal.hl_fg);
+        pal.hl_bg = hl.bg.or(pal.hl_bg);
         pal.hl_bold = hl.bold != Weight::Normal;
         pal
     }

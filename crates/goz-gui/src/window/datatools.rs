@@ -857,8 +857,9 @@ impl App {
             dark: look.dark,
             theme_setting: match self.theme_mode() {
                 crate::theme::ThemeMode::UserDefault => "User Default",
-                crate::theme::ThemeMode::Standard => "Standard",
-                crate::theme::ThemeMode::Dark => "Dark",
+                crate::theme::ThemeMode::Standard => "Paper",
+                crate::theme::ThemeMode::Dark => "Carbon",
+                crate::theme::ThemeMode::Arctic => "Arctic",
             },
             file_list,
             config,

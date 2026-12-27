@@ -32,13 +32,14 @@ pub enum ThemeMode {
     /// Always light.
     Standard,
     Dark,
+    Arctic,
 }
 
 impl ThemeMode {
     pub fn is_dark(self) -> bool {
         match self {
             ThemeMode::UserDefault => system_dark(),
-            ThemeMode::Standard => false,
+            ThemeMode::Standard | ThemeMode::Arctic => false,
             ThemeMode::Dark => true,
         }
     }
@@ -127,7 +128,41 @@ pub struct Palette {
 
 impl Palette {
     pub fn new(dark: bool) -> Palette {
+        Self::base(ThemeMode::UserDefault, dark)
+    }
+
+    pub fn for_mode(mode: ThemeMode) -> Palette {
+        Self::base(mode, mode.is_dark())
+    }
+
+    fn base(mode: ThemeMode, dark: bool) -> Palette {
         let mut p = Palette::sampled(dark);
+        // Canvas, chrome, text, selection, accent and hover in Windows COLORREF order.
+        let (bg, chrome, fg, selection, accent, hover) = match mode {
+            ThemeMode::Dark => (0x1e1b19, 0x272321, 0xedf1f2, 0x252c30, 0x66bff6, 0x36312e),
+            ThemeMode::Standard => (0xfafeff, 0xeef3f3, 0x2a2d24, 0xedf4e9, 0x526511, 0xe9efec),
+            ThemeMode::Arctic => (0xffffff, 0xfaf6f2, 0x3d2a17, 0xfff4ea, 0xa95d08, 0xf7f2ed),
+            ThemeMode::UserDefault => (p.bg, p.chrome, p.fg, p.sel, p.glyph_hot, p.hover),
+        };
+        if mode != ThemeMode::UserDefault {
+            p.bg = bg;
+            p.chrome = chrome;
+            p.header = chrome;
+            p.fg = fg;
+            p.sort_bg = bg;
+            p.alt_bg = chrome;
+            p.alt_sort_bg = chrome;
+            p.sel = selection;
+            p.sel_inactive = selection;
+            p.hover = hover;
+            p.hover_sort = hover;
+            p.header_sort = hover;
+            p.header_hot = hover;
+            p.header_sort_edge = accent;
+            p.glyph_hot = accent;
+            p.hl_fg = Some(accent);
+            p.hl_bg = Some(selection);
+        }
         // The result list's own start as the theme's.
         p.list_bg = p.bg;
         p.list_fg = p.fg;
@@ -299,7 +334,7 @@ pub fn set_app_mode(mode: ThemeMode) {
     let value = match mode {
         ThemeMode::UserDefault => AppMode::AllowDark,
         ThemeMode::Dark => AppMode::ForceDark,
-        ThemeMode::Standard => AppMode::ForceLight,
+        ThemeMode::Standard | ThemeMode::Arctic => AppMode::ForceLight,
     };
     win::uxtheme::set_preferred_app_mode(value);
 }

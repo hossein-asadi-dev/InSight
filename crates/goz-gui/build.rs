@@ -20,21 +20,34 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=goz-gui.manifest");
     println!("cargo:rerun-if-changed=assets/goz.ico");
-    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc") {
+    let gnu = std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu");
+    if !gnu && std::env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc") {
         return;
     }
     let dir = std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR");
     let dir = Path::new(&dir);
     let manifest = dir.join("goz-gui.manifest");
-    println!("cargo:rustc-link-arg-bins=/MANIFEST:EMBED");
-    println!(
-        "cargo:rustc-link-arg-bins=/MANIFESTINPUT:{}",
-        manifest.display()
-    );
-
+    if !gnu {
+        println!("cargo:rustc-link-arg-bins=/MANIFEST:EMBED");
+        println!(
+            "cargo:rustc-link-arg-bins=/MANIFESTINPUT:{}",
+            manifest.display()
+        );
+    }
     let mut res = Vec::new();
     // A .res file starts with an empty entry that marks it as 32-bit.
     entry(&mut res, 0, 0, 0, 0, &[]);
+    if gnu {
+        // RT_MANIFEST selects Common Controls v6, including TaskDialogIndirect.
+        entry(
+            &mut res,
+            24,
+            1,
+            LANG,
+            0x0030,
+            &std::fs::read(manifest).expect("read manifest"),
+        );
+    }
     // The app icon is optional: without assets/goz.ico the windows get
     // Windows' default application icon.
     match std::fs::read(dir.join("assets").join("goz.ico")) {
@@ -48,6 +61,20 @@ fn main() {
     let out = std::env::var("OUT_DIR").expect("cargo sets OUT_DIR");
     let path = Path::new(&out).join("goz-gui.res");
     std::fs::write(&path, res).expect("write goz-gui.res");
+    let path = if gnu {
+        let obj = path.with_extension("o");
+        let status = std::process::Command::new("windres")
+            .args(["-J", "res", "-O", "coff", "-i"])
+            .arg(&path)
+            .arg("-o")
+            .arg(&obj)
+            .status()
+            .expect("run MinGW windres");
+        assert!(status.success(), "windres failed");
+        obj
+    } else {
+        path
+    };
     println!("cargo:rustc-link-arg-bins={}", path.display());
 }
 
@@ -179,15 +206,15 @@ fn version_info() -> Vec<u8> {
         true,
         &[
             string("CompanyName", &authors),
-            string("FileDescription", "goz-gui"),
+            string("FileDescription", "PathLens"),
             string("FileVersion", &version),
-            string("InternalName", "goz-gui"),
+            string("InternalName", "PathLens"),
             string(
                 "LegalCopyright",
                 &format!("Copyright (c) {authors}. MIT License."),
             ),
-            string("OriginalFilename", "goz-gui.exe"),
-            string("ProductName", "goz-gui"),
+            string("OriginalFilename", "PathLens.exe"),
+            string("ProductName", "PathLens"),
             string("ProductVersion", &version),
         ],
     );

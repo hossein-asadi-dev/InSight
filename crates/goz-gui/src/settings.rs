@@ -89,6 +89,7 @@ pub(crate) fn theme_from(n: i64) -> Option<ThemeMode> {
         0 => Some(ThemeMode::UserDefault),
         1 => Some(ThemeMode::Standard),
         2 => Some(ThemeMode::Dark),
+        3 => Some(ThemeMode::Arctic),
         _ => None,
     }
 }
@@ -98,6 +99,7 @@ pub(crate) fn theme_number(mode: ThemeMode) -> u8 {
         ThemeMode::UserDefault => 0,
         ThemeMode::Standard => 1,
         ThemeMode::Dark => 2,
+        ThemeMode::Arctic => 3,
     }
 }
 
@@ -416,7 +418,7 @@ impl Default for Settings {
                 key: SortKey::Name,
                 dir: SortDir::Asc,
             },
-            theme: ThemeMode::UserDefault,
+            theme: ThemeMode::Dark,
             language: Lang::System,
             on_top: OnTop::Never,
             status_bar: true,
@@ -850,6 +852,14 @@ mod tests {
     use super::*;
     use crate::columns::{COL_DATE, COL_NAME, COL_PATH};
 
+    #[test]
+    fn pathlens_themes_round_trip() {
+        for mode in [ThemeMode::Standard, ThemeMode::Dark, ThemeMode::Arctic] {
+            assert_eq!(theme_from(theme_number(mode).into()), Some(mode));
+        }
+        assert_eq!(Settings::default().theme, ThemeMode::Dark);
+    }
+
     /// A slice of the INI Everything 1.5.0.1424b writes with its defaults.
     const EVERYTHING: &str = "; Please make sure Everything is not running before modifying this file.\r\n\
         [Everything]\r\n\
@@ -886,7 +896,15 @@ mod tests {
                 dpi: None
             })
         );
-        assert_eq!(Settings { window: None, ..s }, d);
+        assert_eq!(s.theme, ThemeMode::UserDefault);
+        assert_eq!(
+            Settings {
+                window: None,
+                theme: d.theme,
+                ..s
+            },
+            d
+        );
         // And an empty file is the defaults too.
         assert_eq!(Settings::from_ini(&Ini::default()), d);
     }

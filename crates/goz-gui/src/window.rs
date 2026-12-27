@@ -93,6 +93,7 @@ mod session;
 pub mod slots;
 mod thumbview;
 mod typing;
+mod visual;
 // Wave 1: each feature declares its window-side modules on its own lines
 // below, so their changes never meet (FRAMEWORK.md).
 
@@ -178,6 +179,7 @@ pub const WM_PANE_CLOSE: u32 = WM_APP + 100;
 
 const ID_EDIT: usize = 100;
 const ID_LIST: usize = 101;
+const ID_VISUAL: usize = 190;
 const TIMER_REFRESH: usize = 1;
 const TIMER_RETRY: usize = 2;
 /// The search has stayed the same long enough to be a navigation entry.
@@ -273,6 +275,7 @@ pub struct Scratch {
 pub struct App {
     pub hwnd: HWND,
     pub edit: HWND,
+    visual: HWND,
     pub list: HWND,
     pub header: HWND,
     pub dpi: Cell<u32>,
@@ -734,7 +737,7 @@ pub fn run() -> i32 {
         &Create {
             ex_style: 0,
             class: "goz-gui",
-            title: "goz",
+            title: "PathLens",
             style: WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
             rect,
             parent: core::ptr::null_mut(),
@@ -969,6 +972,15 @@ impl App {
             parent: hwnd,
             menu: class::id_menu(ID_EDIT),
         });
+        let visual = class::create_plain(&Create {
+            ex_style: 0,
+            class: "BUTTON",
+            title: "+  Add filters",
+            style: WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_LEFT as u32,
+            rect: (0, 0, 0, 0),
+            parent: hwnd,
+            menu: class::id_menu(ID_VISUAL),
+        });
         let list = class::create_plain(&Create {
             ex_style: 0,
             class: lv::CLASS,
@@ -1010,6 +1022,7 @@ impl App {
         Box::new(App {
             hwnd,
             edit,
+            visual,
             list,
             header,
             dpi: Cell::new(dpi),
@@ -1033,7 +1046,7 @@ impl App {
             in_menu: Cell::new(false),
             export: RefCell::new(None),
             export_type: Cell::new(s.export_type),
-            pal: Cell::new(Palette::new(mode.is_dark())),
+            pal: Cell::new(Palette::for_mode(mode)),
             theme_mode: Cell::new(mode),
             model: RefCell::new(Model::new(Arc::new(Search {
                 query: String::new(),
@@ -1155,6 +1168,7 @@ impl App {
     /// Readies the window's controls; `default_size` sizes the window as
     /// goz-gui does when it has no saved place.
     fn init(&'static self, default_size: bool) {
+        self.refresh_visual();
         // `self` is leaked, so the subclasses may hold it.
         subclass::set(self.edit, &edit::SUBCLASS, move |m| {
             edit::edit_proc(self, m)
@@ -1254,6 +1268,7 @@ impl App {
     fn apply_fonts(&self) {
         let ui = self.search_font();
         win::set_font(self.edit, ui, true);
+        win::set_font(self.visual, ui, true);
         let font = self.fonts.borrow().normal;
         win::set_font(self.list, font, true);
         celltip::set_font(self);
@@ -1331,7 +1346,7 @@ impl App {
     fn apply_theme(&self) {
         let dark = self.theme_mode.get().is_dark();
         // With Options > Fonts and Colors' result list colours.
-        let pal = self.custom_palette(dark);
+        let pal = self.custom_palette();
         self.pal.set(pal);
         theme::set_titlebar(self.hwnd, dark);
         for h in [self.list, self.header, self.edit] {
@@ -1354,6 +1369,15 @@ impl App {
             }),
         );
         theme::set_class(self.edit, dark.then_some("DarkMode_CFD"));
+        theme::allow(self.visual, dark);
+        theme::set_class(
+            self.visual,
+            Some(if dark {
+                "DarkMode_Explorer"
+            } else {
+                "Explorer"
+            }),
+        );
         // The search box's style (Fonts and Colors' Search Edit) is the
         // theme's own.
         let current: HFONT = win::font(self.edit);
@@ -1466,7 +1490,7 @@ impl App {
             width: rc.right,
             height: rc.bottom,
             tabs: tabs_h,
-            search: (above, search_h, below),
+            search: (above, search_h, 2 * below + search_h),
             status: status_h,
             find: find_h,
             left,
@@ -1530,6 +1554,15 @@ impl App {
                 top: edit_top,
                 right: edit_left + (edit_right - edit_left).max(0),
                 bottom: edit_top + edit_h,
+            },
+        );
+        moves.put(
+            self.visual,
+            RECT {
+                left: side,
+                right: (rc.right - side).max(side),
+                top: search.bottom + below,
+                bottom: search.bottom + below + search_h,
             },
         );
         moves.put(self.list, r.list);
@@ -1741,7 +1774,9 @@ impl App {
             WM_NOTIFY => self.notify(m),
             WM_COMMAND => {
                 if l != 0 {
-                    if loword(w) as usize == ID_EDIT && u32::from(hiword(w)) == EN_CHANGE {
+                    if l as HWND == self.visual && hiword(w) == 0 {
+                        self.edit_visual();
+                    } else if loword(w) as usize == ID_EDIT && u32::from(hiword(w)) == EN_CHANGE {
                         self.text_changed();
                     }
                 } else {
@@ -2049,7 +2084,7 @@ impl App {
                     && (self.theme_mode.get() == ThemeMode::UserDefault
                             // Windows' accent changed, which Fonts and
                             // Colors' accent of Default follows.
-                            || self.custom_palette(self.pal.get().dark).inks
+                            || self.custom_palette().inks
                                 != self.pal.get().inks)
                 {
                     self.apply_theme();
@@ -2403,7 +2438,11 @@ impl App {
         let scoped = self.scoped_search(&text);
         let to_gozd = |text: &str| {
             crate::filelist::slots::each_part(text, |part| {
-                filter::query(o.filter, o.match_path, &self.scoped_search(part))
+                filter::query(
+                    o.filter,
+                    o.match_path,
+                    &self.scoped_search(&crate::pathlens::translate(part)),
+                )
             })
         };
         // W9: `content:` terms are read by goz-gui, not gozd: gozd is asked
@@ -2519,10 +2558,10 @@ impl App {
         // search runs over).
         let list = self.searched_list_name();
         let title = match (text.is_empty(), list) {
-            (true, None) => "goz".to_owned(),
-            (false, None) => format!("{text} - goz"),
-            (true, Some(list)) => format!("{list} - goz"),
-            (false, Some(list)) => format!("{text} - {list} - goz"),
+            (true, None) => "PathLens".to_owned(),
+            (false, None) => format!("{text} - PathLens"),
+            (true, Some(list)) => format!("{list} - PathLens"),
+            (false, Some(list)) => format!("{text} - {list} - PathLens"),
         };
         // Set only when it changed: a refresh (every live update) would
         // repaint the title bar for nothing.
@@ -2547,6 +2586,7 @@ impl App {
     /// on Enter (Options > Search); set by goz-gui (a history entry chosen,
     /// Back), the dropdown closes and it is searched at once.
     fn text_changed(&self) {
+        self.refresh_visual();
         self.recorded.set(false);
         let typed = self.typing.get();
         if typed {

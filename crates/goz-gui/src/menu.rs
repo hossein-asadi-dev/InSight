@@ -69,6 +69,7 @@ pub const SORT_DESC: u16 = 1221;
 pub const THEME_USER_DEFAULT: u16 = 1230;
 pub const THEME_STANDARD: u16 = 1231;
 pub const THEME_DARK: u16 = 1232;
+pub const THEME_ARCTIC: u16 = 1233;
 pub const ON_TOP_NEVER: u16 = 1240;
 pub const ON_TOP_ALWAYS: u16 = 1241;
 pub const ON_TOP_SEARCHING: u16 = 1242;
@@ -313,8 +314,9 @@ pub fn menu_bar(run_history: bool) -> Bar {
     let sort = sort_menu();
     let theme = popup(&[
         Radio(THEME_USER_DEFAULT, "&User Default"),
-        Radio(THEME_STANDARD, "&Standard"),
-        Radio(THEME_DARK, "&Dark"),
+        Radio(THEME_STANDARD, "&Paper"),
+        Radio(THEME_DARK, "&Carbon"),
+        Radio(THEME_ARCTIC, "&Arctic"),
     ]);
     let on_top = popup(&[
         Radio(ON_TOP_NEVER, "&Never"),
@@ -383,7 +385,7 @@ pub fn menu_bar(run_history: bool) -> Bar {
         Sep,
         Cmd(WEBSITE, "goz &Website"),
         Sep,
-        Cmd(ABOUT, "&About goz-gui\tCtrl+F1"),
+        Cmd(ABOUT, "&About PathLens\tCtrl+F1"),
     ]);
     let bar = wmenu::create_bar();
     let menus = [
@@ -697,7 +699,7 @@ pub fn update(menu: HMENU, s: &State) {
     check(menu, FILTER_BAR, s.filter_bar);
     radio(
         menu,
-        &[THEME_USER_DEFAULT, THEME_STANDARD, THEME_DARK],
+        &[THEME_USER_DEFAULT, THEME_STANDARD, THEME_DARK, THEME_ARCTIC],
         s.theme,
     );
     radio(

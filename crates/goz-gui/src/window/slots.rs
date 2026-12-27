@@ -299,6 +299,7 @@ mod tests {
             menu::THEME_USER_DEFAULT,
             menu::THEME_STANDARD,
             menu::THEME_DARK,
+            menu::THEME_ARCTIC,
             menu::ON_TOP_NEVER,
             menu::ON_TOP_ALWAYS,
             menu::ON_TOP_SEARCHING,

@@ -348,8 +348,18 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("&Always", "总是(&A)"),
     ("While &Searching", "搜索时(&S)"),
     ("&User Default", "用户默认(&U)"),
-    ("&Standard", "标准(&S)"),
-    ("&Dark", "深色(&D)"),
+    ("&Paper", "纸白(&P)"),
+    ("&Carbon", "炭黑(&C)"),
+    ("&Arctic", "极地(&A)"),
+    ("Paper", "纸白"),
+    ("Carbon", "炭黑"),
+    ("Arctic", "极地"),
+    ("PathLens", "PathLens"),
+    ("+  Add filters", "+  添加筛选条件"),
+    ("PathLens · Search filters", "PathLens · 搜索筛选条件"),
+    ("Include subfolders", "包括子文件夹"),
+    ("Leave a field blank to remove its filter.", "将字段留空即可删除该筛选条件。"),
+    ("Apply", "应用"),
     ("&Ascending", "升序(&A)"),
     ("&Descending", "降序(&D)"),
     ("&Folders", "文件夹(&F)"),
@@ -396,7 +406,7 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("goz &Help", "goz 帮助(&H)"),
     ("&Search Syntax", "搜索语法(&S)"),
     ("goz &Website", "goz 网站(&W)"),
-    ("&About goz-gui", "关于 goz-gui(&A)"),
+    ("&About PathLens", "关于 PathLens(&A)"),
     ("&Troubleshooting Information", "疑难解答信息(&T)"),
     // The tray.
     ("&Show Window", "显示窗口(&S)"),
@@ -547,7 +557,7 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("The preview could not be started.", "无法启动预览。"),
     ("Date modified: ", "修改日期："),
     // About.
-    ("About goz-gui", "关于 goz-gui"),
+    ("About PathLens", "关于 PathLens"),
     // Advanced Search.
     ("Advanced Search", "高级搜索"),
     ("Filenames containing...", "文件名包含..."),
@@ -1776,8 +1786,8 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("failed ({})", "失败（{}）"),
     // About.
     (
-        "goz-gui {}\n\nA native Windows front end for goz, the instant NTFS file search.\n{}",
-        "goz-gui {}\n\ngoz 的原生 Windows 前端，goz 是即时 NTFS 文件搜索工具。\n{}",
+        "PathLens {}\n\nWindows file search based on goz.\n{}",
+        "PathLens {}\n\n基于 goz 的 Windows 文件搜索工具。\n{}",
     ),
     // What Windows refuses as a name, in Chinese Explorer's words, and
     // why a step of a file operation was not done.
