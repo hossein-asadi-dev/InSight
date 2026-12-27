@@ -1,13 +1,28 @@
 # PathLens for Windows
 
-This Rust desktop client is based on goz. It uses the existing gozd index and protocol.
-The development build keeps the original Cargo package and binary names.
+Launch PathLens.exe with WebView2Loader.dll beside it. The desktop window hosts
+the local HTML and JavaScript interface in Microsoft Edge WebView2. Search runs
+in Rust using goz-core. No web server or separate browser tab is required.
+
+Without gozd, PathLens starts in Documents. Use **Choose folder** to search another
+directory. This mode scans up to 250,000 entries, skips reparse points and
+inaccessible entries, and stores its index in memory. Use **Refresh** or **F5**
+after changing files. Run with an explicit root to select this mode at startup.
+
+```powershell
+.\PathLens.exe --root "C:\Projects" --query "src\**\*.rs"
+```
+
+With a trusted gozd already running, the sidebar also offers **All locations**
+and fixed drives. The daemon indexes volume-wide names, sizes and dates for local
+users. PathLens does not install or start this service. The included gozd.exe is
+optional. Folder mode needs no administrator privileges.
 
 ## Search
 
-Type a pattern in the search box or select **Add filters** below it. Choose the folder,
-file name and extension conditions and select **Apply**. Clear a value to remove it.
-Select **Include subfolders** to search the folder and all of its descendants.
+Enter a pattern or click **+ Filter**. Click a filter to change or remove it.
+Click **Direct only** to include subfolders. Select a row and press Enter to
+inspect it or reveal it in Explorer. Ctrl+K focuses the search field.
 
 | Search | Matches |
 | --- | --- |
@@ -18,18 +33,13 @@ Select **Include subfolders** to search the folder and all of its descendants.
 | `abc\**\*.pdf` | PDF files at any depth inside abc |
 | `abc\a?.pdf` | Two-character PDF base names starting with a inside abc |
 
-The visual editor handles simple relative patterns. Use the original text editor
-for absolute paths, quoted paths, spaces and compound goz expressions.
-Choose Carbon, Paper, Arctic or the Windows default in **View → Theme**.
+The filter editor supports simple relative patterns. Use the text box for
+advanced goz syntax. The three color buttons switch between Carbon, Paper and
+Arctic. Saved searches and the theme are stored in %LOCALAPPDATA%\PathLens.
 
-## Running locally
+## Building
 
-Build both packages with `cargo build --locked -p goz-gui -p goz-daemon`.
-The portable folder uses PathLens.exe for the GUI. To try it without installing
-a service, run `gozd.exe run --console` from an elevated terminal, then launch
-PathLens.exe as your normal account. Stop the console process when finished.
-If the goz service is already running, use that instance instead.
-
-The index exposes volume-wide file names, sizes and dates to local users.
-The GUI shares the original goz settings and instance handling. Close any running
-goz-gui before testing. The portable development build is unsigned.
+Use `cargo build --locked -p goz-gui --bin PathLens --profile fast-gui` on Windows.
+GNU builds require a matching WebView2Loader.dll beside the executable and a
+MinGW windres tool. The original Win32 interface remains available as the
+goz-gui target (PathLens-Classic.exe). The portable builds are unsigned.

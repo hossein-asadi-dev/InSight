@@ -85,7 +85,8 @@ pub fn translate(text: &str) -> std::borrow::Cow<'_, str> {
         .map(segment)
         .collect::<Vec<_>>()
         .join(r"\\");
-    let file = segment(text.rsplit('\\').next().unwrap());
+    let canonical = p.text();
+    let file = segment(canonical.rsplit('\\').next().unwrap());
     // A component boundary before the folder, no separator inside a file name.
     let middle = if p.deep { r"(?:[^\\]+\\)*" } else { "" };
     format!(r"file: path:regex:\\{path}\\{middle}{file}$").into()

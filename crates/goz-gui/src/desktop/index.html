@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+  /><title>PathLens</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #242531;
+      font:
+        14px "Segoe UI",
+        sans-serif;
+      --iris: #5947dc;
+      --line: #e6e6ec;
+      --mute: #696979;
+    }
+    body,
+    aside,
+    main {
+      height: 100vh;
+      display: flex;
+    }
+    aside,
+    main {
+      flex-direction: column;
+    }
+    aside {
+      width: 205px;
+      background: #f6f6f9;
+      border-right: 1px solid var(--line);
+      padding: 21px 13px 10px;
+    }
+    main {
+      flex: 1;
+      min-width: 0;
+    }
+    header,
+    button,
+    footer,
+    .row,
+    .bar,
+    label,
+    section {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button {
+      border: none;
+      background: none;
+      border-radius: 7px;
+      padding: 8px 10px;
+      white-space: nowrap;
+    }
+    button:hover,
+    select:hover {
+      background: #ececf3;
+    }
+    header {
+      font-weight: 700;
+      font-size: 21px;
+      margin: 0 10px 24px;
+      letter-spacing: -0.7px;
+    }
+    svg {
+      width: 17px;
+      height: 17px;
+      flex: none;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    header svg {
+      width: 29px;
+      height: 29px;
+      color: var(--iris);
+      stroke-width: 3.5;
+    }
+    aside button {
+      margin: 1px 0;
+      color: #505160;
+    }
+    aside .active {
+      color: #4d3ccb;
+      background: #e8e6fc;
+      font-weight: 600;
+    }
+    small {
+      color: var(--mute);
+      font-size: 12px;
+    }
+    aside small {
+      margin: 26px 10px 8px;
+      font-weight: 600;
+    }
+    aside button span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    aside footer {
+      margin-top: auto;
+    }
+    footer {
+      color: var(--mute);
+      font-size: 12px;
+      padding: 10px 9px;
+    }
+    i {
+      width: 7px;
+      height: 7px;
+      background: #21a37c;
+      border-radius: 50%;
+    }
+    article {
+      margin: 21px 24px 12px;
+      border: 1px solid #b7b1ee;
+      border-radius: 13px;
+      box-shadow:
+        0 0 0 3px #f4f3fd,
+        0 3px 9px #18143308;
+    }
+    label {
+      padding: 9px 13px 9px 17px;
+    }
+    label svg {
+      width: 21px;
+      height: 21px;
+      color: var(--iris);
+    }
+    input {
+      border: 0;
+      outline: none;
+      background: transparent;
+      min-width: 0;
+      flex: 1;
+      font:
+        500 22px Consolas,
+        monospace;
+      caret-color: var(--iris);
+    }
+    article:focus-within {
+      border-color: var(--iris);
+    }
+    kbd {
+      font: 12px "Segoe UI";
+      border: 1px solid #dedee6;
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: var(--mute);
+      background: white;
+    }
+    section {
+      border-top: 1px solid #efeff5;
+      background: #fbfbfe;
+      border-radius: 0 0 12px 12px;
+      padding: 10px 14px;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    section button,
+    select {
+      font-size: 13px;
+      padding: 6px 9px;
+      gap: 6px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: white;
+    }
+    section button:first-child {
+      color: #5041ba;
+      background: #efedff;
+      border-color: #e0ddff;
+    }
+    section b {
+      font-weight: 600;
+    }
+    section svg {
+      width: 15px;
+      height: 15px;
+    }
+    .bar {
+      padding: 5px 24px 10px;
+      font-size: 13px;
+    }
+    .bar button {
+      color: var(--iris);
+      font-weight: 600;
+    }
+    .push {
+      margin-left: auto;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: minmax(160px, 1fr) minmax(160px, 1.23fr) 80px 125px;
+      width: 100%;
+      text-align: left;
+      padding: 0 14px;
+      height: 42px;
+      border-radius: 6px;
+    }
+    .row span {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: var(--mute);
+      font-size: 13px;
+    }
+    .row span:first-child {
+      font-weight: 500;
+      font-size: 14px;
+      color: #242531;
+    }
+    .row span:nth-child(3) {
+      text-align: right;
+      padding-right: 15px;
+      font-variant-numeric: tabular-nums;
+    }
+    .head {
+      font-size: 12px;
+      color: var(--mute);
+      height: 34px;
+      border-block: 1px solid var(--line);
+      padding-inline: 24px;
+      border-radius: 0;
+    }
+    .head button {
+      font-size: 12px;
+      padding: 0;
+    }
+    .head button:nth-child(3) {
+      justify-content: end;
+      padding-right: 15px;
+    }
+    #rows {
+      padding: 5px 10px;
+      overflow: auto;
+      flex: 1;
+    }
+    .row.selected {
+      background: #efedff;
+      box-shadow: inset 3px 0 var(--iris);
+    }
+    mark {
+      background: #ece8ff;
+      color: #4b37b7;
+      font-weight: 600;
+      border-radius: 3px;
+      padding: 1px 2px;
+    }
+    .selected mark {
+      background: #dcd6ff;
+    }
+    .doc {
+      display: inline-block;
+      width: 19px;
+      height: 23px;
+      border: 1px solid #c8c9d2;
+      background: white;
+      border-radius: 3px;
+      vertical-align: middle;
+      margin: 0 14px 0 3px;
+      position: relative;
+    }
+    .doc:after {
+      content: attr(data-ext);
+      position: absolute;
+      bottom: 2px;
+      left: -4px;
+      background: #d94650;
+      color: white;
+      font: 700 8px/12px "Segoe UI";
+      padding: 0 3px;
+      border-radius: 2px;
+    }
+    main footer {
+      border-top: 1px solid var(--line);
+      padding: 12px 24px;
+    }
+    dialog {
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      box-shadow: 0 16px 70px #17133126;
+      padding: 20px;
+      max-width: 90vw;
+    }
+    dialog::backdrop {
+      background: #23244024;
+    }
+    dialog input {
+      border: 1px solid #bbb;
+      padding: 7px;
+      border-radius: 5px;
+      font: 14px "Segoe UI";
+      width: 200px;
+    }
+    dialog button {
+      margin-top: 12px;
+    }
+    #apply {
+      background: var(--iris);
+      color: white;
+    }
+    #saved {
+      display: grid;
+      overflow: auto;
+      grid-template-columns: 100%;
+    }
+    #saved:empty:after {
+      content: "Save a search to reuse it";
+      font-size: 12px;
+      color: #727282;
+      margin: 6px 10px;
+    }
+    @media (max-width: 940px) {
+      aside {
+        display: none;
+      }
+    }
+    @media (max-width: 720px) {
+      .row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .row > :nth-child(n + 3),
+      kbd {
+        display: none;
+      }
+      article {
+        margin: 12px;
+      }
+      section {
+        gap: 4px;
+      }
+    }
+    [hidden] {
+      display: none;
+    }
+    section b {
+      max-width: 28vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    dialog .bar {
+      flex-wrap: wrap;
+      padding: 12px 0 0;
+    }
+    dialog input:focus {
+      outline: 2px solid var(--iris);
+    }
+    body {
+      color-scheme: dark;
+      --base: #191b1e;
+      --side: #131517;
+      --panel: #212327;
+      --chip: #292c30;
+      --hover: #2e3136;
+      --ink: #f2f1ed;
+      --mute: #acb0b6;
+      --line: #33363b;
+      --iris: #f6bf66;
+      --tint: #393125;
+      --hit: #524027;
+      --selected: #302c25;
+      --edge: #45474a;
+      background: var(--base);
+      color: var(--ink);
+    }
+    body[data-theme="Paper"] {
+      color-scheme: light;
+      --base: #fffefa;
+      --side: #f3f3ee;
+      --panel: #fffefa;
+      --chip: #fafaf6;
+      --hover: #ecefe9;
+      --ink: #242d2a;
+      --mute: #59645f;
+      --line: #e1e4dc;
+      --iris: #116552;
+      --tint: #dfefe6;
+      --hit: #cce9da;
+      --selected: #e9f4ed;
+      --edge: #c5cec7;
+    }
+    body[data-theme="Arctic"] {
+      color-scheme: light;
+      --base: #fff;
+      --side: #f2f6fa;
+      --panel: #fff;
+      --chip: #f7faff;
+      --hover: #edf2f7;
+      --ink: #172a3d;
+      --mute: #54677a;
+      --line: #dee6ed;
+      --iris: #085da9;
+      --tint: #dfedfc;
+      --hit: #cce4ff;
+      --selected: #eaf4ff;
+      --edge: #bfd0de;
+    }
+    aside {
+      background: var(--side);
+    }
+    aside button,
+    .row span:first-child,
+    dialog {
+      color: var(--ink);
+    }
+    aside button:not(.active) {
+      color: var(--mute);
+    }
+    article,
+    dialog {
+      background: var(--panel);
+      border-color: var(--edge);
+      box-shadow: 0 2px 6px #0000000a;
+    }
+    section {
+      background: transparent;
+      border-color: var(--line);
+    }
+    section button,
+    select,
+    kbd,
+    dialog input {
+      background: var(--chip);
+      border-color: var(--line);
+    }
+    aside .active,
+    section button:first-child,
+    mark,
+    .selected mark {
+      background: var(--tint);
+      color: var(--iris);
+      border-color: transparent;
+    }
+    mark,
+    .selected mark {
+      background: var(--hit);
+    }
+    button:hover,
+    select:hover,
+    section button:first-child:hover {
+      background: var(--hover);
+    }
+    .row.selected {
+      background: var(--selected);
+    }
+    #apply {
+      color: var(--base);
+    }
+    .doc {
+      background: var(--panel);
+      border-color: var(--mute);
+    }
+    #palette {
+      display: flex;
+      gap: 4px;
+      margin: auto 5px 0;
+      padding-top: 14px;
+      align-items: center;
+      border-top: 1px solid var(--line);
+    }
+    #palette button {
+      padding: 5px;
+      border-radius: 50%;
+      border: 1px solid transparent;
+    }
+    #palette button[aria-pressed="true"] {
+      border-color: var(--iris);
+    }
+    #palette b {
+      display: block;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 1px #8885;
+    }
+    #palette small {
+      margin: 0 auto 0 4px;
+    }
+    aside footer {
+      margin-top: 5px;
+    }
+    :focus-visible {
+      outline: 2px solid var(--iris);
+      outline-offset: 1px;
+    }
+    #q:focus {
+      outline: none;
+    }
+    @media (max-width: 940px) {
+      #palette {
+        margin: 0 0 0 5px;
+        border: 0;
+        padding: 0;
+      }
+      #palette small {
+        display: none;
+      }
+    }
+    @media (max-width: 520px) {
+      .bar {
+        flex-wrap: wrap;
+      }
+      #scope {
+        display: none;
+      }
+    }
+    #scope,
+    .row span,
+    .bar strong {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #scope {
+      min-width: 0;
+    }
+    #count,
+    #save {
+      flex-shrink: 0;
+    }
+    #saved small {
+      margin: 0;
+      padding: 2px;
+    }
+    #status {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    #saved button {
+      min-width: 0;
+    }
+    #saved span {
+      flex: 1;
+      text-align: left;
+    }
+    #nav {
+      max-height: 36vh;
+      overflow: auto;
+      flex-shrink: 0;
+    }
+    #nav button {
+      width: 100%;
+    }
+    #rows {
+      scrollbar-width: thin;
+    }
+    #rows > p {
+      margin: 28px 15px;
+      color: var(--mute);
+    }
+    #details {
+      overflow-wrap: anywhere;
+      width: min(460px, 90vw);
+    }
+    #details button {
+      background: var(--chip);
+    }
+    .row em[data-ext="DIR"]:after {
+      background: #93631b;
+    }
+    .row em:not([data-ext="PDF"], [data-ext="DIR"]):after {
+      background: #42659a;
+    }
+    #rows button span:nth-child(2) {
+      direction: rtl;
+      text-align: left;
+      unicode-bidi: isolate;
+    }
+    #rows bdi {
+      direction: ltr;
+    }
+    #compact {
+      display: none;
+    }
+    @media (max-width: 940px) {
+      #compact {
+        display: flex;
+      }
+      aside.open {
+        display: flex;
+        position: absolute;
+        inset: 0 auto 0 0;
+        z-index: 5;
+        box-shadow: 4px 0 30px #0005;
+      }
+      #scope {
+        display: none;
+      }
+    }
+    @media (max-width: 540px) {
+      main footer kbd,
+      main footer .push,
+      #save svg {
+        display: none;
+      }
+      .bar {
+        padding: 4px 12px;
+      }
+      .row {
+        height: 44px;
+      }
+    }
+  </style>
+  <aside>
+    <header>
+      <svg viewBox="0 0 32 32">
+        <circle cx="13" cy="13" r="10" />
+        <path d="m20.5 20.5 8 8M9 10l3 3-3 3M15 16h3" stroke-width="2.4" /></svg
+      >PathLens
+    </header>
+    <div id="nav"></div>
+    <small>Saved searches</small>
+    <div id="saved"></div>
+    <footer><i></i> <span id="health">Starting…</span></footer>
+  </aside>
+  <main>
+    <article>
+      <label
+        ><svg viewBox="0 0 24 24">
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 6 6" /></svg
+        ><input id="q" aria-label="Search files" spellcheck="false" placeholder="Search files" /><kbd
+          >Ctrl K</kbd
+        ><button id="clear" title="Clear search">✕</button></label
+      >
+      <section id="filters"></section>
+    </article>
+    <div class="bar">
+      <button id="compact" aria-label="Locations">☰</button><strong id="count"></strong
+      ><small id="scope"></small
+      ><button class="push" id="save">
+        <svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z" /></svg>Save search
+      </button>
+    </div>
+    <div class="row head" id="head"></div>
+    <div id="rows"></div>
+    <footer>
+      <span id="status"></span><span class="push"></span><kbd>↑ ↓</kbd> Navigate <kbd>Enter</kbd> Details
+    </footer>
+  </main>
+  <dialog id="edit">
+    <form method="dialog">
+      <strong>Edit filter</strong>
+      <div class="bar">
+        <select aria-label="Field" id="field">
+          <option>Folder</option>
+          <option>Name</option>
+          <option>Extension</option></select
+        ><select aria-label="Operator" id="op">
+          <option>is</option>
+          <option>starts with</option>
+          <option>contains</option>
+          <option>ends with</option>
+          <option>pattern</option></select
+        ><input id="val" maxlength="512" aria-label="Filter value" required />
+      </div>
+      <div class="bar">
+        <button id="remove" type="button">Remove</button
+        ><button class="push" formnovalidate value="cancel">Cancel</button
+        ><button id="apply" value="ok">Apply</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="details">
+    <strong></strong>
+    <p></p>
+    <div class="bar">
+      <button id="locate">Show in Explorer</button><button id="closeDetails">Close</button>
+    </div>
+  </dialog>
+  <script>/* PATHLENS_UI */</script>
+</html>
