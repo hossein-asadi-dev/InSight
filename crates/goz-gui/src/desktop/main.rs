@@ -9,6 +9,7 @@ mod insight;
 #[path = "../../../goz-cli/src/reply.rs"]
 mod reply;
 mod search;
+mod tray;
 use search::{Engine, Search};
 use serde_json::{Value, json};
 use std::{cell::RefCell, path::PathBuf, ptr::null_mut, sync::mpsc};
@@ -97,6 +98,9 @@ fn resize(hwnd: Raw, c: &ICoreWebView2Controller) {
 unsafe extern "system" fn proc(hwnd: Raw, msg: u32, w: usize, l: isize) -> isize {
     // SAFETY: called by the window manager with a live HWND.
     unsafe {
+        if tray::handle(hwnd, msg, w, l) {
+            return 0;
+        }
         if let Some(result) = context::forward(msg, w, l) {
             return result;
         }
@@ -234,6 +238,23 @@ fn run() -> Result<()> {
                 .into_owned()
         }
     }
+    // Starting the app again should bring back its hidden window. Explicit
+    // folder and query launches still get their own window.
+    let primary = root.is_none() && initial.is_empty();
+    let class = if primary {
+        windows_sys::w!("InSight.Desktop.Main")
+    } else {
+        windows_sys::w!("InSight.Desktop")
+    };
+    if primary {
+        // SAFETY: class name is static, and no data crosses the process boundary.
+        unsafe {
+            let previous = FindWindowW(class, std::ptr::null());
+            if !previous.is_null() && PostMessageW(previous, tray::RESTORE, 0, 0) != 0 {
+                return Ok(());
+            }
+        }
+    }
     let base = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Missing LOCALAPPDATA")?)
         .join("InSight");
     std::fs::create_dir_all(&base)?;
@@ -268,7 +289,6 @@ fn run() -> Result<()> {
     // SAFETY: single-threaded Win32 message loop. Controller closes before COM shutdown.
     unsafe {
         CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
-        let class = windows_sys::w!("InSight.Desktop");
         let wc = WNDCLASSW {
             lpfnWndProc: Some(proc),
             hInstance: GetModuleHandleW(std::ptr::null()),
@@ -348,6 +368,7 @@ fn run() -> Result<()> {
             include_str!("index.html").replace("/* INSIGHT_UI */", include_str!("ui.js")),
         ))?;
         title_theme(hwnd, settings["theme"].as_str());
+        tray::install(hwnd);
         ShowWindow(hwnd, SW_SHOW);
         let mut msg = MSG::default();
         let mut displayed = Vec::<PathBuf>::new();

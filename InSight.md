@@ -27,6 +27,14 @@ Neither mode has a 250,000-entry cap.
 .\InSight.exe --root "C:\Projects" --query "src\**\*.rs"
 ```
 
+## System tray
+
+Closing the window keeps InSight in the Windows notification area. Click its
+icon to restore the window, or right-click for **Open InSight**, **Hide window**
+and **Exit InSight**. Windows may put the icon under **Show hidden icons**.
+Starting InSight again restores the main window. Exiting the desktop app
+leaves the indexing service running.
+
 ## Search
 
 Enter a pattern or click **+ Filter**. Click a filter to change or remove it.
